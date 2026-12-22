@@ -1,10 +1,34 @@
-# BookEasy v2
+# BookEasy
 
-BookEasy v2 הוא MVP חדש ונקי בעברית מלאה, RTL מלא, שמציג לינק הזמנות חכם לבעלי עסקים קטנים.
+**Appointment booking for small businesses**  
+Next.js · TypeScript · React · Tailwind CSS · Zod
 
-המסר המרכזי: **תן ללקוחות להזמין לבד דרך לינק חכם אחד.**
+[Try the booking page](https://bookeasy-v2.vercel.app/b/barber-demo) · [Booking flow](src/components/booking/BookingFlow.tsx) · [Availability logic](src/lib/store.ts) · [מדריך בעברית](#hebrew)
 
-## מה נבנה
+Customers follow a business link, choose a service and pick an available time. The owner can change opening hours and service durations from a Hebrew dashboard.
+
+![BookEasy sample barbershop showing the service list and four booking steps](docs/screenshots/overview.png)
+
+### How available times are calculated
+
+The server generates a candidate start every 30 minutes within the business's working hours. Each appointment must fit before closing. The availability check accounts for existing bookings and blocked periods.
+
+For example, a 45-minute service fits at 16:00 when the shop closes at 17:00. A 16:30 start would run past closing.
+
+### Run locally
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [the sample shop](http://localhost:3000/b/barber-demo) or [the dashboard](http://localhost:3000/dashboard). The prototype uses local JSON storage and optional admin authentication. Use sample data only.
+
+<a id="hebrew"></a>
+
+## הזמנת תורים בעברית
+
+### מה נבנה
 
 - דף נחיתה בעברית לבעלי עסקים
 - דפי הזמנות ציבוריים: `/b/barber-demo`, `/b/nails-demo`, `/b/clinic-demo`
@@ -70,4 +94,3 @@ data/bookeasy.json
 ```
 
 אם הקובץ ריק, המערכת מזריעה נתוני דמו בעברית מתוך `src/lib/seed-data.ts`.
-
