@@ -1,96 +1,65 @@
 # BookEasy
 
-**Appointment booking for small businesses**  
-Next.js · TypeScript · React · Tailwind CSS · Zod
+Appointment booking for small businesses with a Hebrew, right-to-left interface. Customers open a business link, choose a service and an available time, and submit their contact details. The owner manages bookings, services, weekly opening hours, and the public business profile from the dashboard.
 
-[Try the booking page](https://bookeasy-v2.vercel.app/b/barber-demo) · [Booking flow](src/components/booking/BookingFlow.tsx) · [Availability logic](src/lib/store.ts) · [מדריך בעברית](#hebrew)
+[מדריך בעברית](#hebrew) · [Booking flow](src/components/booking/BookingFlow.tsx) · [Dashboard](src/components/dashboard/DashboardShell.tsx) · [Availability and storage](src/lib/store.ts)
 
-Customers follow a business link, choose a service and pick an available time. The owner can change opening hours and service durations from a Hebrew dashboard.
+![BookEasy sample barbershop showing the service list and booking flow](docs/screenshots/overview.png)
 
-![BookEasy sample barbershop showing the service list and four booking steps](docs/screenshots/overview.png)
+## Run locally
 
-### How available times are calculated
-
-The server generates a candidate start every 30 minutes within the business's working hours. Each appointment must fit before closing. The availability check accounts for existing bookings and blocked periods.
-
-For example, a 45-minute service fits at 16:00 when the shop closes at 17:00. A 16:30 start would run past closing.
-
-### Run locally
+Requires [Node.js 20.9 or later](https://nextjs.org/docs/app/getting-started/installation) and npm. From the repository root:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [the sample shop](http://localhost:3000/b/barber-demo) or [the dashboard](http://localhost:3000/dashboard). The prototype uses local JSON storage and optional admin authentication. Use sample data only.
+| Page | Local URL |
+| --- | --- |
+| Landing page and demo request form | [`/`](http://localhost:3000/) |
+| Barbershop demo | [`/b/barber-demo`](http://localhost:3000/b/barber-demo) |
+| Nail studio demo | [`/b/nails-demo`](http://localhost:3000/b/nails-demo) |
+| Clinic demo | [`/b/clinic-demo`](http://localhost:3000/b/clinic-demo) |
+| Dashboard | [`/dashboard`](http://localhost:3000/dashboard) |
 
-<a id="hebrew"></a>
+The dashboard opens the barbershop by default and includes an option to switch demo businesses.
 
-## הזמנת תורים בעברית
+## How bookings work
 
-### מה נבנה
+The server generates candidate start times every 30 minutes from the start of each working period. The full service must fit within that period. Closed periods and overlapping pending or confirmed bookings make a time unavailable.
 
-- דף נחיתה בעברית לבעלי עסקים
-- דפי הזמנות ציבוריים: `/b/barber-demo`, `/b/nails-demo`, `/b/clinic-demo`
-- לוח ניהול בעברית: `/dashboard`
-- ניהול שירותים: הוספה, עריכה, מחיקה, הפעלה וכיבוי
-- ניהול זמינות שבועית פשוטה
-- ניהול הזמנות וסטטוסים
-- טופס בקשת דמו שנשמר בנתונים המקומיים
-- עמודי תנאי שימוש, פרטיות וזכויות יוצרים כטיוטות ראשוניות
-- קובץ `ASSETS_NOTES.md` לתיעוד נכסים ורישיונות
+The server checks availability again when the customer submits the form. New bookings start as pending. From the dashboard, the owner can change booking status, add or edit services, set prices and durations, manage weekly hours, and update the public profile.
 
-## סטאק
+## Data and configuration
 
-- Next.js App Router
-- React
-- TypeScript
-- Tailwind CSS
-- Zod לוולידציה
-- lucide-react לאייקונים
-- אחסון JSON מקומי לפיתוח בתוך `data/bookeasy.json`
+BookEasy is a local prototype. It creates `data/bookeasy.json` from [Hebrew demo data](src/lib/seed-data.ts) when the file is missing. Bookings, dashboard changes, and requests from the landing page are written to that file.
 
-## הרצה מקומית
+| Optional variable | Effect |
+| --- | --- |
+| `BOOKEASY_DATA_FILE` | Sets a custom path for the JSON data file. |
+| `ADMIN_API_KEY` | Requires the `x-admin-api-key` header on admin API requests. The dashboard sends its requests without this header. |
 
-```bash
-npm install
-npm run dev
-```
+The dashboard is accessible without a sign-in. Use sample names and phone numbers when testing. A hosted deployment needs writable, persistent storage and dashboard authentication before it can accept real customer data.
 
-פתחו בדפדפן:
+## Development checks
 
-```txt
-http://localhost:3000
-```
-
-## בדיקות
-
-```bash
+```sh
 npm run lint
 npm run typecheck
 npm run build
 ```
 
-## משתני סביבה
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Zod 4. See [asset and licensing notes](ASSETS_NOTES.md).
 
-אין חובה להגדיר משתני סביבה כדי להריץ את הדמו.
+<a id="hebrew"></a>
 
-אופציונלי:
+## הזמנת תורים בעברית
 
-```env
-ADMIN_API_KEY=change-me
-BOOKEASY_DATA_FILE=./data/bookeasy.json
-```
+BookEasy היא מערכת דמו להזמנת תורים לעסקים קטנים. הלקוחות בוחרים שירות, תאריך ושעה, משאירים שם וטלפון ומקבלים אישור שהבקשה נשלחה. תור חדש מופיע בלוח הניהול במצב ממתין.
 
-אם מגדירים `ADMIN_API_KEY`, יש לשלוח אותו ב-header בשם `x-admin-api-key` לקריאות אדמין. ב-MVP המקומי ברירת המחדל
-פתוחה כדי שהדשבורד יעבוד בלי התחברות.
+- **דף העסק** מציג שירותים, מחירים, משכי טיפול ופרטי קשר. אפשר להתנסות בדפי הדמו של [המספרה](http://localhost:3000/b/barber-demo), [סטודיו הציפורניים](http://localhost:3000/b/nails-demo) ו[הקליניקה](http://localhost:3000/b/clinic-demo).
+- **לוח הניהול** מאפשר לעבור בין עסקי הדמו, לעדכן סטטוס של תור, להוסיף ולערוך שירותים, לקבוע שעות פעילות שבועיות ולערוך את פרופיל העסק.
+- **דף הנחיתה** כולל טופס בקשת דמו שנשמר בקובץ הנתונים המקומי.
 
-## נתונים
-
-הנתונים נשמרים בקובץ:
-
-```txt
-data/bookeasy.json
-```
-
-אם הקובץ ריק, המערכת מזריעה נתוני דמו בעברית מתוך `src/lib/seed-data.ts`.
+להרצה מקומית, הפעילו `npm ci` ואז `npm run dev`. פתחו את [דף הנחיתה](http://localhost:3000/) או את [לוח הניהול](http://localhost:3000/dashboard). השתמשו בפרטי דמו בלבד.
