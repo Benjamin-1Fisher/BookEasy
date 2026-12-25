@@ -4,6 +4,8 @@
 
 ## פרטים לאיסוף מהלקוח
 
+[נוסח מוכן לשליחה בוואטסאפ](../docs/client-intake.md)
+
 - שם העסק, תיאור קצר, כתובת, טלפון ווואטסאפ
 - כותרת, שורת הסבר וצבע לדף ההזמנות
 - שם, מחיר ומשך בדקות לכל שירות
@@ -15,7 +17,7 @@
 נדרשים שרת נפרד עם Docker Compose v2 עדכני, Git, OpenSSL, curl ו־cron. מפנים את רשומת ה־DNS של הדומיין או תת־הדומיין לשרת ופותחים את הפורטים 80 ו־443. Caddy מטפל בתעודת HTTPS.
 
 ```sh
-git clone -b codex/client-server https://github.com/Benjamin-1Fisher/BookEasy.git bookeasy
+git clone -b main https://github.com/Benjamin-1Fisher/BookEasy.git bookeasy
 cd bookeasy
 cp deploy/business.example.json business.json
 nano business.json

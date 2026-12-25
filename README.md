@@ -1,5 +1,7 @@
 # BookEasy
 
+**[מה לבקש מלקוח חדש? שאלון מוכן לוואטסאפ](docs/client-intake.md)**
+
 **[הקמת אתר ללקוח על שרת פרטי](deploy/README.md)** · [Business configuration](deploy/business.example.json)
 
 Each client installation runs one business with a private dashboard and persistent SQLite storage. The instructions below describe the local demo.
