@@ -1,3 +1,5 @@
+import { clientStore } from "./client-store";
+import { todayKey } from "./format";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { seedStore } from "@/lib/seed-data";
@@ -38,6 +40,7 @@ async function ensureDataFile() {
 }
 
 export async function readStore(): Promise<BookeasyStore> {
+  if (process.env.CLIENT_CONFIG) return clientStore(store => store, false);
   await ensureDataFile();
   const content = await fs.readFile(DATA_FILE, "utf8");
   const parsed = JSON.parse(content) as BookeasyStore;
@@ -58,7 +61,8 @@ export async function writeStore(store: BookeasyStore) {
   await fs.rename(tempFile, DATA_FILE);
 }
 
-export async function updateStore<T>(mutator: (store: BookeasyStore) => T | Promise<T>) {
+export async function updateStore<T>(mutator: (store: BookeasyStore) => T) {
+  if (process.env.CLIENT_CONFIG) return clientStore(mutator, true);
   const run = async () => {
     const store = await readStore();
     const result = await mutator(store);
@@ -142,6 +146,11 @@ export async function getSlotsForService(businessId: string, serviceId: string, 
 }
 
 export function createSlots(store: BookeasyStore, businessId: string, service: Service, date: string): Slot[] {
+  const today = todayKey();
+  const requested = Date.parse(date + "T00:00:00Z");
+  if (!Number.isFinite(requested) || new Date(requested).toISOString().slice(0, 10) !== date ||
+      date < today || requested > Date.parse(today) + 90 * 86400000) return [];
+  const now = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit" });
   const dayOfWeek = new Date(`${date}T12:00:00`).getDay();
   const closedAllDay = store.availabilityExceptions.some(
     (item) => item.businessId === businessId && item.date === date && item.type === "closed" && !item.startTime,
@@ -164,6 +173,7 @@ export function createSlots(store: BookeasyStore, businessId: string, service: S
     for (let minute = start; minute <= latestStart; minute += 30) {
       const startTime = timeFromMinutes(minute);
       const endTime = timeFromMinutes(minute + service.durationMinutes);
+      if (date === today && startTime <= now) continue;
       generated.push({
         date,
         startTime,
@@ -278,6 +288,11 @@ export async function updateBookingStatus(id: string, status: BookingStatus) {
       throw new Error("ההזמנה לא נמצאה");
     }
 
+    if ((status === "pending" || status === "confirmed") &&
+        !isSlotAvailable({ ...store, bookings: store.bookings.filter(other => other.id !== id) },
+          booking.businessId, booking.date, booking.startTime, booking.endTime)) {
+      throw new Error("השעה כבר תפוסה");
+    }
     booking.status = status;
     booking.updatedAt = new Date().toISOString();
     return booking;
@@ -294,6 +309,7 @@ export async function addService(input: Omit<Service, "id" | "createdAt" | "upda
       ...input,
     };
 
+    if (!store.businesses.some(item => item.id === service.businessId)) throw new Error("עסק לא תקין");
     store.services.unshift(service);
     return service;
   });
@@ -307,6 +323,7 @@ export async function patchService(id: string, patch: Partial<Omit<Service, "id"
       throw new Error("השירות לא נמצא");
     }
 
+    if (patch.businessId && patch.businessId !== service.businessId) throw new Error("עסק לא תקין");
     Object.assign(service, patch, { updatedAt: new Date().toISOString() });
     return service;
   });
@@ -378,7 +395,7 @@ export async function getAdminSummary(businessId = "biz_barber") {
     count: bookings.filter((booking) => booking.serviceId === service.id).length,
   }));
   const popular = serviceCounts.sort((a, b) => b.count - a.count)[0]?.service.name ?? "אין עדיין נתונים";
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
 
   return {
     businesses: store.businesses,

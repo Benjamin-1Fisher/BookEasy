@@ -9,5 +9,5 @@ export async function GET(_request: Request, context: { params: Promise<{ busine
     return NextResponse.json({ error: "העסק לא נמצא" }, { status: 404 });
   }
 
-  return NextResponse.json(bundle);
+  return NextResponse.json({ business: bundle.business, services: bundle.services.filter(service => service.isActive) });
 }

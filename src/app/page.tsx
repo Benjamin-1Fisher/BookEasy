@@ -1,3 +1,5 @@
+import BusinessBookingPage from "./b/[slug]/page";
+import { readStore } from "@/lib/store";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -19,6 +21,8 @@ import { DemoRequestForm } from "@/components/landing/DemoRequestForm";
 import { BusinessIcon } from "@/components/ui/BusinessIcon";
 import { formatPrice } from "@/lib/format";
 import { launchPlan } from "@/lib/pricing";
+
+export const dynamic = "force-dynamic";
 
 const benefits = [
   {
@@ -82,7 +86,11 @@ const faq = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  if (process.env.CLIENT_CONFIG) {
+    const { slug } = (await readStore()).businesses[0];
+    return <BusinessBookingPage params={Promise.resolve({ slug })} />;
+  }
   return (
     <main>
       <section className="elegant-gradient relative overflow-hidden">

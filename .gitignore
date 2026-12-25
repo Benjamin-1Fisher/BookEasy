@@ -45,3 +45,7 @@ dev-server*.log
 next-env.d.ts
 
 .vercel
+
+/business.json
+*.sqlite*
+/backups/

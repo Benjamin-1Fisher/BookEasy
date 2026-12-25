@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import {
@@ -20,7 +21,7 @@ import {
 } from "lucide-react";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { BusinessIcon, businessIconOptions } from "@/components/ui/BusinessIcon";
-import { bookingStatusLabels, dayNames, formatDuration, formatPrice } from "@/lib/format";
+import { todayKey, bookingStatusLabels, dayNames, formatDuration, formatPrice } from "@/lib/format";
 import { launchPlan } from "@/lib/pricing";
 import type { AvailabilityRule, Booking, BookingStatus, Business, DemoRequest, Service } from "@/lib/types";
 
@@ -42,6 +43,7 @@ type DashboardInitialData = {
 };
 
 type DashboardShellProps = {
+  clientMode: boolean;
   initialData: DashboardInitialData;
 };
 
@@ -76,11 +78,9 @@ const emptyService = {
   durationMinutes: 45,
 };
 
-function getToday() {
-  return new Date().toISOString().slice(0, 10);
-}
 
-export function DashboardShell({ initialData }: DashboardShellProps) {
+export function DashboardShell({ initialData, clientMode }: DashboardShellProps) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [business, setBusiness] = useState(initialData.business);
   const [services, setServices] = useState(initialData.services);
@@ -91,8 +91,8 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const bookingLink = `/b/${business.slug}`;
-  const today = getToday();
+  const bookingLink = clientMode ? "/" : `/b/${business.slug}`;
+  const today = todayKey();
   const todayBookings = bookings.filter((booking) => booking.date === today && booking.status !== "cancelled");
   const upcomingBookings = bookings.filter((booking) => booking.date >= today && booking.status !== "cancelled");
 
@@ -132,10 +132,10 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
-            <select
+            {!clientMode && <select
               value={business.id}
               onChange={(event) => {
-                window.location.href = `/dashboard?businessId=${event.target.value}`;
+                router.push(`/dashboard?businessId=${event.target.value}`);
               }}
               className="focus-ring min-h-11 rounded-[8px] border border-line bg-white px-3 py-2 text-sm font-bold text-foreground"
               aria-label="בחירת עסק לעריכה"
@@ -145,7 +145,7 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
                   {item.name}
                 </option>
               ))}
-            </select>
+            </select>}
             <CopyButton value={bookingLink} label="העתק לינק הזמנות" />
             <a
               href={`/b/${business.slug}`}
@@ -186,7 +186,7 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
           {error ? <p className="rounded-[8px] bg-red-50 px-4 py-3 font-bold text-red-700">{error}</p> : null}
 
           {activeTab === "overview" ? (
-            <OverviewTab
+            <OverviewTab clientMode={clientMode}
               cards={cards}
               todayBookings={todayBookings}
               upcomingBookings={upcomingBookings}
@@ -258,6 +258,7 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
 }
 
 function OverviewTab({
+  clientMode,
   cards,
   todayBookings,
   upcomingBookings,
@@ -267,6 +268,7 @@ function OverviewTab({
   bookingLink,
 }: {
   cards: SummaryCards;
+  clientMode: boolean;
   todayBookings: Booking[];
   upcomingBookings: Booking[];
   services: Service[];
@@ -276,14 +278,14 @@ function OverviewTab({
 }) {
   return (
     <>
-      <LaunchPriceNotice />
+      {!clientMode && <LaunchPriceNotice />}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ["סך כל ההזמנות", cards.totalBookings],
           ["הזמנות קרובות", cards.upcomingBookings],
           ["השירות הכי פופולרי", cards.popularService],
-          ["בקשות דמו חדשות", cards.newDemoRequests],
+          clientMode ? ["ממתינות לאישור", upcomingBookings.filter(item => item.status === "pending").length] : ["בקשות דמו חדשות", cards.newDemoRequests],
         ].map(([label, value]) => (
           <article key={label} className="soft-card rounded-[8px] p-5">
             <p className="text-sm font-bold text-muted">{label}</p>
@@ -310,8 +312,8 @@ function OverviewTab({
         </Panel>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[0.8fr_1.2fr]">
-        <Panel title="בקשות דמו חדשות" icon={ClipboardList}>
+      <div className={clientMode ? "grid gap-5" : "grid gap-5 xl:grid-cols-[0.8fr_1.2fr]"}>
+        {!clientMode && <Panel title="בקשות דמו חדשות" icon={ClipboardList}>
           {demoRequests.length ? (
             <div className="grid gap-3">
               {demoRequests.slice(0, 3).map((request) => (
@@ -327,7 +329,7 @@ function OverviewTab({
           ) : (
             <EmptyState title="אין בקשות דמו" text="הטופס בדף הנחיתה יזין לכאן בקשות חדשות." />
           )}
-        </Panel>
+        </Panel>}
 
         <Panel title="תצוגה מקדימה של דף ההזמנות" icon={Eye}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -356,7 +358,7 @@ function BookingsTab({
   onStatusChange: (id: string, status: BookingStatus) => Promise<void>;
 }) {
   const [filter, setFilter] = useState<"upcoming" | "past" | "all">("upcoming");
-  const today = getToday();
+  const today = todayKey();
   const filteredBookings = bookings.filter((booking) => {
     if (filter === "upcoming") {
       return booking.date >= today;
@@ -431,7 +433,7 @@ function BookingsTab({
           </table>
         </div>
       ) : (
-        <EmptyState title="אין הזמנות להצגה" text="אפשר לשנות סינון או לפתוח את דף ההזמנות וליצור הזמנת דמו." />
+        <EmptyState title="אין הזמנות להצגה" text="אפשר לשנות את הסינון כדי לראות הזמנות נוספות." />
       )}
     </Panel>
   );
@@ -665,7 +667,7 @@ function AvailabilityTab({
             dayOfWeek,
             startTime: "09:00",
             endTime: "17:00",
-            isActive: dayOfWeek > 0 && dayOfWeek < 5,
+            isActive: false,
           }
         );
       }),

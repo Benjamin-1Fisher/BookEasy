@@ -1,0 +1,59 @@
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { z } from "zod";
+import { availabilityRuleSchema, businessPatchSchema, serviceSchema } from "./validation";
+import type { BookeasyStore } from "./types";
+
+const profile = businessPatchSchema.omit({ businessId: true }).required();
+const config = z.object({
+  business: profile,
+  services: z.array(serviceSchema.omit({ businessId: true })).min(1),
+  hours: z.array(availabilityRuleSchema.omit({ id: true, businessId: true })).min(1),
+});
+
+function initialize(): BookeasyStore {
+  const input = JSON.parse(readFileSync(process.env.CLIENT_CONFIG!, "utf8").replace(/^\uFEFF/, ""));
+  const { business, services, hours } = config.parse(input);
+  if (!hours.some(rule => rule.isActive) || new Set(hours.map(rule => rule.dayOfWeek)).size !== hours.length ||
+      hours.some(rule => rule.startTime >= rule.endTime) || !services.some(item => item.isActive !== false)) {
+    throw new Error("Check opening hours and active services in client configuration");
+  }
+  const now = new Date().toISOString();
+  const dates = { createdAt: now, updatedAt: now };
+  const businessId = "client";
+  return {
+    businesses: [{ ...business, ...dates, id: businessId, timezone: "Asia/Jerusalem", isActive: true }],
+    services: services.map((service, index) => ({
+      ...service, ...dates, businessId, id: "service-" + index,
+      isActive: service.isActive ?? true, description: service.description ?? "",
+    })),
+    availabilityRules: hours.map(rule => ({ ...rule, businessId, id: "day-" + rule.dayOfWeek })),
+    availabilityExceptions: [], bookings: [], demoRequests: [], users: [],
+  };
+}
+
+// A single business snapshot keeps the existing store model. Lock before reading
+// on writes so a second process always checks the latest reservations.
+export function clientStore<T>(operation: (store: BookeasyStore) => T, write: boolean): T {
+  if (!process.env.CLIENT_DB) throw new Error("CLIENT_DB is required");
+  const db = new DatabaseSync(process.env.CLIENT_DB);
+  try {
+    db.exec("PRAGMA busy_timeout=5000");
+    db.exec("CREATE TABLE IF NOT EXISTS business (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL)");
+    if (write) db.exec("BEGIN IMMEDIATE");
+    let row = db.prepare("SELECT data FROM business WHERE id=1").get();
+    if (!row) {
+      db.prepare("INSERT OR IGNORE INTO business VALUES (1, ?)").run(JSON.stringify(initialize()));
+      row = db.prepare("SELECT data FROM business WHERE id=1").get();
+    }
+    const store = JSON.parse(String(row!.data)) as BookeasyStore;
+    const result = operation(store);
+    if (write) {
+      db.prepare("UPDATE business SET data=? WHERE id=1").run(JSON.stringify(store));
+      db.exec("COMMIT");
+    }
+    return result;
+  } finally {
+    db.close();
+  }
+}

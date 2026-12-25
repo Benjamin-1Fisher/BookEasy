@@ -1,5 +1,9 @@
 # BookEasy
 
+**[הקמת אתר ללקוח על שרת פרטי](deploy/README.md)** · [Business configuration](deploy/business.example.json)
+
+Each client installation runs one business with a private dashboard and persistent SQLite storage. The instructions below describe the local demo.
+
 Appointment booking for small businesses with a Hebrew, right-to-left interface. Customers open a business link, choose a service and an available time, and submit their contact details. The owner manages bookings, services, weekly opening hours, and the public business profile from the dashboard.
 
 [מדריך בעברית](#hebrew) · [Booking flow](src/components/booking/BookingFlow.tsx) · [Dashboard](src/components/dashboard/DashboardShell.tsx) · [Availability and storage](src/lib/store.ts)
@@ -8,7 +12,7 @@ Appointment booking for small businesses with a Hebrew, right-to-left interface.
 
 ## Run locally
 
-Requires [Node.js 20.9 or later](https://nextjs.org/docs/app/getting-started/installation) and npm. From the repository root:
+Requires [Node.js 24](https://nextjs.org/docs/app/getting-started/installation) and npm. From the repository root:
 
 ```sh
 npm ci
@@ -33,14 +37,14 @@ The server checks availability again when the customer submits the form. New boo
 
 ## Data and configuration
 
-BookEasy is a local prototype. It creates `data/bookeasy.json` from [Hebrew demo data](src/lib/seed-data.ts) when the file is missing. Bookings, dashboard changes, and requests from the landing page are written to that file.
+Demo mode uses local JSON. It creates `data/bookeasy.json` from [Hebrew demo data](src/lib/seed-data.ts) when the file is missing. Bookings, dashboard changes, and requests from the landing page are written to that file.
 
 | Optional variable | Effect |
 | --- | --- |
 | `BOOKEASY_DATA_FILE` | Sets a custom path for the JSON data file. |
 | `ADMIN_API_KEY` | Requires the `x-admin-api-key` header on admin API requests. The dashboard sends its requests without this header. |
 
-The dashboard is accessible without a sign-in. Use sample names and phone numbers when testing. A hosted deployment needs writable, persistent storage and dashboard authentication before it can accept real customer data.
+In demo mode the dashboard is accessible without a sign-in. Use sample names and phone numbers when testing. For hosting use the client installation above.
 
 ## Development checks
 

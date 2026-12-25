@@ -22,14 +22,14 @@ export default async function BusinessBookingPage({ params }: { params: Promise<
     <main className="min-h-screen bg-background pb-24">
       <section className={`bg-gradient-to-br ${getBusinessToneClasses(business.coverTone)} text-white`}>
         <div className="container-shell py-5">
-          <Link href="/" className="focus-ring inline-flex items-center gap-2 rounded-[8px] text-sm font-bold text-white/85">
+          {!process.env.CLIENT_CONFIG && <Link href="/" className="focus-ring inline-flex items-center gap-2 rounded-[8px] text-sm font-bold text-white/85">
             <ArrowRight size={17} aria-hidden="true" />
             חזרה ל-BookEasy
-          </Link>
+          </Link>}
           <div className="grid gap-6 py-8 lg:grid-cols-[1fr_0.72fr] lg:items-end">
             <div>
               <span className="inline-flex rounded-full bg-white/14 px-4 py-2 text-sm font-bold text-white">
-                דף הזמנות לדוגמה
+                {process.env.CLIENT_CONFIG ? "הזמנת תור" : "דף הזמנות לדוגמה"}
               </span>
               <div className="mt-5 flex items-center gap-4">
                 <span className="grid size-16 shrink-0 place-items-center rounded-[8px] bg-white text-primary shadow-sm">

@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Check, CheckCircle2, Clock3, MessageSquareText, UserRound } from "lucide-react";
-import { formatDate, formatDuration, formatPrice } from "@/lib/format";
+import { todayKey, formatDate, formatDuration, formatPrice } from "@/lib/format";
 import type { Booking, Business, Service, Slot } from "@/lib/types";
 
 type BookingFlowProps = {
@@ -22,14 +22,11 @@ const initialForm: BookingForm = {
   notes: "",
 };
 
-function getToday() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export function BookingFlow({ business, services }: BookingFlowProps) {
   const activeServices = useMemo(() => services.filter((service) => service.isActive), [services]);
   const [selectedServiceId, setSelectedServiceId] = useState(activeServices[0]?.id ?? "");
-  const [date, setDate] = useState(getToday());
+  const [date, setDate] = useState(todayKey());
   const [slots, setSlots] = useState<Slot[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [form, setForm] = useState(initialForm);
@@ -101,9 +98,14 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
         customerPhone: form.customerPhone,
         notes: form.notes,
       }),
-    });
+    }).catch(() => null);
+    if (!response) {
+      setSubmitting(false);
+      setError("החיבור נקטע. כדאי לבדוק עם העסק אם הבקשה התקבלה.");
+      return;
+    }
 
-    const data = (await response.json()) as { booking?: Booking; error?: string };
+    const data = (await response.json().catch(() => ({}))) as { booking?: Booking; error?: string };
     setSubmitting(false);
 
     if (!response.ok || !data.booking) {
@@ -136,7 +138,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
             ["1", "בחירת שירות", Boolean(selectedServiceId)],
             ["2", "בחירת תאריך ושעה", Boolean(selectedSlot)],
             ["3", "פרטי לקוח", Boolean(form.customerName && form.customerPhone)],
-            ["4", "אישור הזמנה", Boolean(booking)],
+            ["4", "שליחת בקשה", Boolean(booking)],
           ].map(([number, label, done]) => (
             <div key={String(label)} className="flex items-center gap-3 rounded-[8px] bg-[#f4f7f5] p-3">
               <span
@@ -203,7 +205,8 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
                 תאריך
                 <input
                   type="date"
-                  min={getToday()}
+                  min={todayKey()}
+                  max={new Date(Date.parse(todayKey()) + 90 * 86400000).toISOString().slice(0, 10)}
                   dir="ltr"
                   value={date}
                   onChange={(event) => {
@@ -302,6 +305,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
 
               {error ? <p className="mt-4 rounded-[8px] bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p> : null}
 
+              <p className="my-3 text-sm text-muted">השם, הטלפון וההערות יישמרו אצל {business.name} לצורך תיאום התור. אין להזין מידע רגיש.</p>
               <button
                 disabled={!selectedSlot || submitting}
                 className="focus-ring mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[8px] bg-primary px-5 py-3 font-extrabold text-white transition hover:bg-primary-strong disabled:opacity-60 sm:w-auto"
@@ -325,7 +329,7 @@ function Confirmation({ business, service, booking }: { business: Business; serv
       </div>
       <h2 className="mt-5 text-3xl font-extrabold">ההזמנה נשלחה</h2>
       <p className="mx-auto mt-3 max-w-lg leading-8 text-muted">
-        קיבלנו את הפרטים שלך. העסק יוכל לאשר את ההזמנה מתוך לוח הניהול.
+        הבקשה ממתינה לאישור העסק. לשינויים ולבירורים אפשר להתקשר ל־{business.phone}.
       </p>
       <div className="mx-auto mt-6 grid max-w-lg gap-3 rounded-[8px] border border-line bg-white p-5 text-right">
         <p>

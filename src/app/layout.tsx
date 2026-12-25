@@ -6,11 +6,19 @@ import "@fontsource/heebo/700.css";
 import "@fontsource/heebo/800.css";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "BookEasy | לינק הזמנות חכם לעסק קטן",
-  description:
-    "BookEasy מאפשר לעסק שלך להציג שירותים, מחירים וזמנים פנויים, והלקוחות מזמינים דרך לינק אחד.",
-};
+import { readStore } from "@/lib/store";
+
+export async function generateMetadata(): Promise<Metadata> {
+  if (process.env.CLIENT_CONFIG) {
+    const business = (await readStore()).businesses[0];
+    return { title: business.name + " | הזמנת תור", description: business.shortDescription };
+  }
+  return {
+    title: "BookEasy | לינק הזמנות חכם לעסק קטן",
+    description:
+      "BookEasy מאפשר לעסק שלך להציג שירותים, מחירים וזמנים פנויים, והלקוחות מזמינים דרך לינק אחד.",
+  };
+}
 
 export default function RootLayout({
   children,

@@ -47,7 +47,7 @@ export function formatDate(date: string) {
 }
 
 export function todayKey() {
-  return new Date().toISOString().slice(0, 10);
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jerusalem" });
 }
 
 export function getBusinessToneClasses(tone: "teal" | "rose" | "blue") {

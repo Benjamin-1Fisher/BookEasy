@@ -1,3 +1,4 @@
+import { ownerAllowed } from "./owner";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
@@ -20,6 +21,13 @@ export function jsonError(error: unknown, status = 400) {
 }
 
 export function assertAdmin(request: Request) {
+  if (process.env.CLIENT_CONFIG) {
+    if (!ownerAllowed(request.headers)) throw new Error("נדרשת כניסה");
+    if (request.method !== "GET" && request.headers.get("origin") !== "https://" + process.env.SITE_HOST) {
+      throw new Error("מקור בקשה לא תקין");
+    }
+    return;
+  }
   const apiKey = process.env.ADMIN_API_KEY;
 
   if (!apiKey) {

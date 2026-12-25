@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const phoneRegex = /^[0-9+\-\s()]{8,18}$/;
+const phoneRegex = /^(?=(?:\D*\d){8})[0-9+\-\s()]{8,18}$/;
 const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -59,7 +59,9 @@ export const availabilityRuleSchema = z.object({
 
 export const availabilityUpdateSchema = z.object({
   businessId: z.string().min(1, "חסר מזהה עסק"),
-  rules: z.array(availabilityRuleSchema).min(1, "צריך להגדיר לפחות יום עבודה אחד"),
+  rules: z.array(availabilityRuleSchema).min(1).max(7)
+    .refine(rules => rules.every(rule => !rule.isActive || rule.startTime < rule.endTime) &&
+      new Set(rules.map(rule => rule.dayOfWeek)).size === rules.length, "בדקו את שעות הפעילות"),
 });
 
 export const businessPatchSchema = z.object({
