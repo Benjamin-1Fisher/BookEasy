@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>BookEasy | הקמת דף הזמנות</title>
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;background:#f3f7f6;color:#113932;font:1rem/1.5 Arial,sans-serif}
+main{width:min(100% - 28px,690px);margin:0 auto 50px}
+header,.row,nav,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:24px 2px 17px}.brand{font-size:1.5rem;font-weight:800;letter-spacing:-1px;display:flex;align-items:center;gap:9px}
+.mark{display:grid;place-items:center;background:#096857;color:#fff;width:34px;height:34px;border-radius:10px;font-size:1.3rem}
+#amount{font-weight:bold}nav{margin:6px 0 18px;font-size:.95rem}nav span{flex:1;border-top:4px solid #cfdfda;padding-top:7px;color:#536b66}nav .on{border-color:#07826a;color:#095847;font-weight:700}
+article{padding:clamp(16px,4vw,32px);background:white;border:1px solid #dde8e4;border-radius:20px;box-shadow:0 8px 24px #1f433808}
+h1,h2,p{margin:0}h1{font-size:1.65rem;line-height:1.25;letter-spacing:-.6px}h2{font-size:1.15rem}p,small{color:#4e6963}p{margin:6px 0 21px}small{font-size:.9rem}
+label{display:grid;gap:6px;font-weight:600;font-size:.96rem;min-width:0}
+input,textarea,button,a{font:inherit;border-radius:10px;min-width:0}
+input,textarea{display:block;width:100%;background:#fbfdfc;color:#143c34;border:1px solid #b8cdc6;padding:11px;font-weight:400;font-size:1rem;min-height:46px}
+textarea{resize:vertical}input[type=tel]{text-align:right}input[type=checkbox]{width:19px;height:19px;min-height:0;accent-color:#08745f}
+input:disabled{opacity:.45}input[type=time]{padding:6px}input::placeholder,textarea::placeholder{color:#71847f}
+:focus-visible{outline:3px solid #65c5ad;outline-offset:2px}
+button,a{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid #b6d3ca;background:white;color:#066653;min-height:44px;padding:9px 14px;font-weight:bold}
+button:hover,a:hover{filter:brightness(.96)}.primary{background:#076c58;color:white;border-color:transparent;padding-inline:22px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 12px}.wide{grid-column:1/-1}
+footer{border-top:1px solid #e2ebe8;margin-top:24px;padding-top:20px;flex-wrap:wrap}
+section{display:grid;gap:16px}section+section{margin-top:26px;border-top:3px solid #cbe7dc;padding-top:22px}
+.day{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:center;margin-top:7px}
+.day label{display:flex;align-items:center;gap:6px}.tools{justify-content:flex-start;flex-wrap:wrap}
+.service{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f1f7f5;padding:13px;border-radius:12px;margin-bottom:10px}
+.remove{border:0;background:transparent;color:#a34337;padding:5px 8px;font-size:.91rem}
+.note{margin-top:14px;text-align:center;font-size:.91rem}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#f1f7f5;border-radius:12px;padding:15px}
+[hidden]{display:none!important}#problem{color:#a13329;margin:10px 0}#add{width:100%;margin-top:20px;border-style:dashed}#send{flex:1}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.day{grid-template-columns:1fr 1fr 1fr;gap:4px}.day label{font-size:.9rem}.day input[type=time]{font-size:1rem;padding:3px}.tools button{flex:1;font-size:.92rem;padding:8px}header{padding-top:16px}.brand{font-size:1.28rem}nav{font-size:.87rem}#send{flex-basis:100%}}
+
+body{background:radial-gradient(ellipse at top right,#d7f1e7,transparent 55%),#f4f8f7;min-height:100vh;color:#103e38}
+main{width:min(100% - 28px,724px)}
+.brand{color:#06483f}.mark{background:#075647;border-radius:11px;width:40px;height:40px}
+.mark i{display:grid;place-items:center;width:23px;height:21px;background:#b8f5cf;color:#06483f;font:900 17px/1 Arial;border-radius:5px;box-shadow:inset 0 5px #76ceab;padding-top:4px}
+#amount{font-size:1.05rem}
+.savebar{display:flex;align-items:center;justify-content:space-between;min-height:40px;color:#356759;font-size:.91rem}
+#clear{border:none;background:none;padding:0 4px;color:#666;min-height:40px;text-decoration:underline;text-underline-offset:3px;font-size:.87rem}
+nav{background:#073f38;color:white;border-radius:20px 20px 0 0;margin:8px 0 0;padding:20px clamp(12px,4vw,32px);gap:4px}
+nav span{border:0;display:flex;align-items:center;gap:8px;padding:0;color:#c9e1db;white-space:nowrap}
+nav span:nth-child(2){justify-content:center}nav span:last-child{justify-content:flex-end}
+nav b{background:#286057;color:white;border-radius:100%;width:28px;height:28px;display:grid;place-items:center;font-size:.93rem}
+nav .on{color:white}nav .on b{background:#b4f3cf;color:#073f38}
+article{border-radius:0 0 20px 20px;box-shadow:0 15px 46px #103b3310}
+input,textarea{background:white;border-color:#cbdad6}
+input:focus,textarea:focus{background:#f9fffc}
+.primary{box-shadow:0 3px 7px #076c5825}
+.service{border:1px solid #dceee8;background:#f4faf7}
+.day{padding:4px 0;border-bottom:1px solid #edf3f1}
+.day input:disabled{opacity:.32}
+input[type=checkbox]{margin:0;width:20px;height:20px}
+section+section{border:0;padding-top:8px}
+section h2{color:#075443}
+section>.row{padding:4px 14px;background:#e1f5ec;border-radius:10px;min-height:48px}
+.copyday{font-size:.91rem;padding:6px 10px;margin:10px 0 0;width:100%}
+#problem:empty{display:none}.tools button{flex:1}
+pre{line-height:1.8;background:#f5faf8;border:1px solid #d7ebe4}
+@media(max-width:520px){
+main{width:calc(100% - 20px)}header{padding-bottom:4px}
+nav span{flex-direction:column;gap:4px;font-size:.83rem}nav{padding:12px 4px}
+nav span:last-child,nav span:nth-child(2){justify-content:start}
+h1{font-size:1.42rem}article{padding:20px 14px}
+footer .primary{flex-grow:1}.day{grid-template-columns: minmax(72px,1fr) repeat(2,minmax(0,1.1fr))}
+input[type=time]{width:100%;min-width:0}.savebar{font-size:.82rem}
+#clear{font-size:.8rem}.tools button{font-size:.87rem}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand" dir="ltr"><span class="mark"><i>✓</i></span>BookEasy</div><span id="amount" aria-live="polite"></span></header>
+<div class="savebar"><span role="status" id="saved">שמירה אוטומטית במכשיר הזה</span><button type="button" id="clear" hidden>מחיקת טיוטה</button></div><nav aria-label="שלבי מילוי"><span><b>1</b>פרטי העסק</span><span><b>2</b>צוות ושירותים</span><span><b>3</b>סיכום</span></nav>
+<article>
+<form id="business">
+<h1>ספרו לנו על העסק</h1>
+<p>הפרטים האלה יופיעו בדף ההזמנות שלכם.</p>
+<div class="grid">
+<label class="wide">שם העסק<input name="title" required maxlength="90" autocomplete="organization" pattern=".*\S.*" placeholder="איך קוראים לעסק?"></label>
+<label class="wide">כתובת<input name="address" required maxlength="140" placeholder="רחוב, מספר ועיר או שירות אונליין"></label>
+<label>טלפון לעסק<input type="tel" name="phone" dir="ltr" required pattern="(?=(?:\D*\d){8})[0-9 +\-\(\)]{8,18}" placeholder="050-0000000" autocomplete="tel"></label>
+<label>וואטסאפ (אם שונה)<input type="tel" name="whatsapp" dir="ltr" pattern="(?=(?:\D*\d){8})[0-9 +\-\(\)]{8,18}" placeholder="כמו הטלפון של העסק"></label>
+<label class="wide">כמה מילים על העסק<textarea rows="2" name="description" required maxlength="400" placeholder="מה אתם מציעים ולמי?"></textarea></label>
+<label>צבע מועדף (רשות)<input name="color" maxlength="50"></label>
+<label>שם לקישור באנגלית (רשות)<input name="slug" dir="ltr" pattern="[a-zA-Z0-9\-]{3,60}" title="3 עד 60 אותיות באנגלית, ספרות או מקפים" placeholder="my-studio"></label>
+</div>
+<footer><small>אפשר לחזור ולערוך</small><button class="primary">המשך לעובדים</button></footer>
+</form>
+<form id="team" hidden>
+<h1>מי מקבל תורים?</h1><p>מלאו את הפרטים גם עבור עצמכם אם אתם מקבלים לקוחות. אפשר לשכפל עובד ולערוך רק את ההבדלים.</p>
+<div id="people"></div>
+<button type="button" id="add">+ הוספת עובד</button>
+<footer><button type="button" data-back="0">חזרה</button><button class="primary">בדיקת הפרטים</button></footer>
+</form>
+<div id="review" hidden>
+<h1>הכול נראה נכון?</h1>
+<p>הפרטים ייפתחו בהודעת וואטסאפ ל־<bdi dir="ltr">052-688-6132</bdi>. כדי לסיים, לחצו על שליחה בתוך וואטסאפ. אפשר לצרף לוגו בשיחה.</p>
+<pre id="summary"></pre>
+<div id="long" hidden>ההודעה ארוכה. העתיקו אותה ופתחו את וואטסאפ כדי להדביק אותה בשיחה.</div>
+<footer><button type="button" data-back="1">עריכה</button><button id="copy">העתקה</button><a id="send" class="primary" rel="noreferrer" target="_blank">פתיחה בוואטסאפ</a></footer>
+</div>
+<div id="problem" role="status"></div>
+</article>
+<p class="note">49 ₪ לחודש לעובד אחד ועוד 20 ₪ לכל עובד נוסף.<br>הטיוטה נשמרת בדפדפן הזה בלבד.</p>
+</main>
+<script src="form.js"></script>
+</body></html>

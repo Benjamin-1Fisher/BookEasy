@@ -1,5 +1,7 @@
 # BookEasy
 
+**[טופס דיגיטלי לשליחה ללקוח חדש](https://bookeasy-intake.workspace-559234.chatgpt.site)** · כולל שמירת טיוטה באותו דפדפן, שכפול עובדים והכנת הודעה לוואטסאפ.
+
 **[מה לבקש מלקוח חדש? שאלון מוכן לוואטסאפ](docs/client-intake.md)**
 
 **[הקמת אתר ללקוח על שרת פרטי](deploy/README.md)** · [Business configuration](deploy/business.example.json)
