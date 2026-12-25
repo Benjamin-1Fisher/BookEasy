@@ -62,6 +62,8 @@ try {
   });
   const attempts = await Promise.all([book(payload), book(payload)]);
   assert.deepEqual(attempts.map(r => r.status).sort(), [201, 400]);
+  const success = attempts.find(response => response.status === 201);
+  assert.equal((await success.json()).booking.status, "confirmed");
   assert.equal((await book({ ...payload, date: "2000-01-01" })).status, 400);
   assert.equal((await book({ ...payload, startTime: "09:30" })).status, 400);
   const publicData = await (await request("/api/businesses/studio")).json();
@@ -71,6 +73,7 @@ try {
   await start();
   const summary = await (await request("/api/admin/summary", { headers })).json();
   assert.equal(summary.bookings.length, 1);
+  assert.equal(summary.bookings[0].status, "confirmed");
   const saved = execFileSync(process.execPath, ["deploy/backup.mjs"], { env });
   const change = (origin) => request("/api/admin/bookings/" + summary.bookings[0].id, {
     method: "PATCH", headers: { ...headers, origin, "content-type": "application/json" },

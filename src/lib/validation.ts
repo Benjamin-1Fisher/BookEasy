@@ -43,7 +43,7 @@ export const servicePatchSchema = serviceSchema.partial().extend({
 });
 
 export const bookingStatusSchema = z.object({
-  status: z.enum(["pending", "confirmed", "cancelled", "completed"], {
+  status: z.enum(["confirmed", "cancelled", "completed"], {
     message: "סטטוס ההזמנה לא תקין",
   }),
 });

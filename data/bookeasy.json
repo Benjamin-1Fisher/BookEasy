@@ -51,7 +51,7 @@
       "address": "שדרות הבריאות 4, גבעתיים",
       "timezone": "Asia/Jerusalem",
       "coverTitle": "זמני טיפול ופגישות ייעוץ",
-      "coverSubtitle": "הלקוח בוחר שעה, ואת מקבלת בקשה מסודרת",
+      "coverSubtitle": "בוחרים שעה והתור נקבע מיד",
       "coverTone": "blue",
       "isActive": true,
       "createdAt": "2026-05-25T07:00:00.000Z",
@@ -347,7 +347,7 @@
       "date": "2026-05-25",
       "startTime": "12:00",
       "endTime": "13:15",
-      "status": "pending",
+      "status": "confirmed",
       "createdAt": "2026-05-25T07:00:00.000Z",
       "updatedAt": "2026-05-25T07:00:00.000Z"
     },

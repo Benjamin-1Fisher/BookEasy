@@ -35,7 +35,7 @@ The dashboard opens the barbershop by default and includes an option to switch d
 
 The server generates candidate start times every 30 minutes from the start of each working period. The full service must fit within that period. Closed periods and overlapping pending or confirmed bookings make a time unavailable.
 
-The server checks availability again when the customer submits the form. New bookings start as pending. From the dashboard, the owner can change booking status, add or edit services, set prices and durations, manage weekly hours, and update the public profile.
+The server checks availability again when the customer submits the form. New bookings are confirmed immediately. Existing pending requests retain their original status. From the dashboard, the owner can change booking status, add or edit services, set prices and durations, manage weekly hours, and update the public profile.
 
 ## Data and configuration
 
@@ -62,7 +62,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Zod 4. Se
 
 ## הזמנת תורים בעברית
 
-BookEasy היא מערכת דמו להזמנת תורים לעסקים קטנים. הלקוחות בוחרים שירות, תאריך ושעה, משאירים שם וטלפון ומקבלים אישור שהבקשה נשלחה. תור חדש מופיע בלוח הניהול במצב ממתין.
+BookEasy היא מערכת דמו להזמנת תורים לעסקים קטנים. הלקוחות בוחרים שירות, תאריך ושעה, משאירים שם וטלפון ומקבלים אישור על המסך מיד עם שמירת התור. התור מופיע בלוח הניהול כמאושר.
 
 - **דף העסק** מציג שירותים, מחירים, משכי טיפול ופרטי קשר. אפשר להתנסות בדפי הדמו של [המספרה](http://localhost:3000/b/barber-demo), [סטודיו הציפורניים](http://localhost:3000/b/nails-demo) ו[הקליניקה](http://localhost:3000/b/clinic-demo).
 - **לוח הניהול** מאפשר לעבור בין עסקי הדמו, לעדכן סטטוס של תור, להוסיף ולערוך שירותים, לקבוע שעות פעילות שבועיות ולערוך את פרופיל העסק.

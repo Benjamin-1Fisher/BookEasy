@@ -256,7 +256,7 @@ export async function createBooking(input: {
       date: input.date,
       startTime: input.startTime,
       endTime,
-      status: "pending",
+      status: "confirmed",
       createdAt: timestamp,
       updatedAt: timestamp,
     };

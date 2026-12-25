@@ -285,7 +285,7 @@ function OverviewTab({
           ["סך כל ההזמנות", cards.totalBookings],
           ["הזמנות קרובות", cards.upcomingBookings],
           ["השירות הכי פופולרי", cards.popularService],
-          clientMode ? ["ממתינות לאישור", upcomingBookings.filter(item => item.status === "pending").length] : ["בקשות דמו חדשות", cards.newDemoRequests],
+          clientMode ? ["תורים להיום", todayBookings.length] : ["בקשות דמו חדשות", cards.newDemoRequests],
         ].map(([label, value]) => (
           <article key={label} className="soft-card rounded-[8px] p-5">
             <p className="text-sm font-bold text-muted">{label}</p>
@@ -419,7 +419,9 @@ function BookingsTab({
                         onChange={(event) => onStatusChange(booking.id, event.target.value as BookingStatus)}
                         className="focus-ring rounded-[8px] border border-line bg-white px-3 py-2 font-bold"
                       >
-                        {Object.entries(bookingStatusLabels).map(([value, label]) => (
+                        {Object.entries(bookingStatusLabels)
+                          .filter(([value]) => value !== "pending" || booking.status === "pending")
+                          .map(([value, label]) => (
                           <option key={value} value={value}>
                             {label}
                           </option>

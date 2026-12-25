@@ -101,7 +101,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
     }).catch(() => null);
     if (!response) {
       setSubmitting(false);
-      setError("החיבור נקטע. כדאי לבדוק עם העסק אם הבקשה התקבלה.");
+      setError("החיבור נקטע. כדאי לבדוק עם העסק אם התור נקבע.");
       return;
     }
 
@@ -138,7 +138,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
             ["1", "בחירת שירות", Boolean(selectedServiceId)],
             ["2", "בחירת תאריך ושעה", Boolean(selectedSlot)],
             ["3", "פרטי לקוח", Boolean(form.customerName && form.customerPhone)],
-            ["4", "שליחת בקשה", Boolean(booking)],
+            ["4", "אישור התור", Boolean(booking)],
           ].map(([number, label, done]) => (
             <div key={String(label)} className="flex items-center gap-3 rounded-[8px] bg-[#f4f7f5] p-3">
               <span
@@ -310,7 +310,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
                 disabled={!selectedSlot || submitting}
                 className="focus-ring mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[8px] bg-primary px-5 py-3 font-extrabold text-white transition hover:bg-primary-strong disabled:opacity-60 sm:w-auto"
               >
-                {submitting ? "שומר הזמנה..." : "אישור הזמנה"}
+                {submitting ? "קובע תור..." : "קביעת תור"}
                 <CheckCircle2 size={18} aria-hidden="true" />
               </button>
             </form>
@@ -327,9 +327,9 @@ function Confirmation({ business, service, booking }: { business: Business; serv
       <div className="mx-auto grid size-14 place-items-center rounded-full bg-[#e8f3ef] text-primary">
         <CheckCircle2 size={28} aria-hidden="true" />
       </div>
-      <h2 className="mt-5 text-3xl font-extrabold">ההזמנה נשלחה</h2>
+      <h2 className="mt-5 text-3xl font-extrabold">התור נקבע בהצלחה</h2>
       <p className="mx-auto mt-3 max-w-lg leading-8 text-muted">
-        הבקשה ממתינה לאישור העסק. לשינויים ולבירורים אפשר להתקשר ל־{business.phone}.
+        לשינויים ולבירורים אפשר להתקשר ל־{business.phone}.
       </p>
       <div className="mx-auto mt-6 grid max-w-lg gap-3 rounded-[8px] border border-line bg-white p-5 text-right">
         <p>
