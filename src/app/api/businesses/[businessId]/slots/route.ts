@@ -11,6 +11,6 @@ export async function GET(request: Request, context: { params: Promise<{ busines
     return NextResponse.json({ error: "צריך לבחור שירות ותאריך" }, { status: 400 });
   }
 
-  const slots = await getSlotsForService(businessId, serviceId, date);
+  const slots = await getSlotsForService(businessId, serviceId, date, searchParams.get("staffId") ?? undefined);
   return NextResponse.json({ slots });
 }

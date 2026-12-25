@@ -82,7 +82,7 @@ const faq = [
   },
   {
     question: "מה המשמעות של מחיר ההשקה?",
-    answer: `המנוי עולה כרגע ${launchPlan.priceLabel} ${launchPlan.periodLabel}. מי שמצטרף במחיר ההשקה שומר עליו למשך ${launchPlan.priceLockYears} שנים.`,
+    answer: `המנוי עולה כרגע ${launchPlan.priceLabel} ${launchPlan.periodLabel}. ${launchPlan.staffLabel} מי שמצטרף במחיר ההשקה שומר עליו למשך ${launchPlan.priceLockYears} שנים.`,
   },
 ];
 
@@ -128,7 +128,7 @@ export default async function Home() {
           <div>
             <div className="gold-chip mb-5 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold">
               <BadgeDollarSign size={16} aria-hidden="true" />
-              מחיר השקה: {launchPlan.priceLabel} {launchPlan.periodLabel}, נשמר ל-5 שנים
+              מחיר השקה החל מ־{launchPlan.priceLabel} {launchPlan.periodLabel}, נשמר ל-5 שנים
             </div>
             <h1 className="max-w-3xl text-4xl font-extrabold leading-tight tracking-normal text-foreground sm:text-5xl">
               תן ללקוחות להזמין לבד
@@ -258,7 +258,7 @@ export default async function Home() {
                   <span className="text-5xl font-extrabold text-foreground">{launchPlan.priceLabel}</span>
                   <span className="pb-2 font-bold text-muted">{launchPlan.periodLabel}</span>
                 </div>
-                <p className="mt-2 text-sm font-bold text-accent">מחיר השקה שנשמר ל-5 שנים</p>
+                <p className="mt-2 text-sm font-bold text-accent">{launchPlan.staffLabel}</p>
               </div>
               <a
                 href="#demo-form"

@@ -1,28 +1,34 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
-import { availabilityRuleSchema, businessPatchSchema, serviceSchema } from "./validation";
+import { availabilityRuleSchema, businessPatchSchema, serviceSchema, staffSchema } from "./validation";
 import type { BookeasyStore } from "./types";
 
 const profile = businessPatchSchema.omit({ businessId: true }).required();
 const config = z.object({
   business: profile,
+  staff: staffSchema.optional(),
   services: z.array(serviceSchema.omit({ businessId: true })).min(1),
   hours: z.array(availabilityRuleSchema.omit({ id: true, businessId: true })).min(1),
 });
 
 function initialize(): BookeasyStore {
   const input = JSON.parse(readFileSync(process.env.CLIENT_CONFIG!, "utf8").replace(/^\uFEFF/, ""));
-  const { business, services, hours } = config.parse(input);
+  const { business, services, hours, staff } = config.parse(input);
   if (!hours.some(rule => rule.isActive) || new Set(hours.map(rule => rule.dayOfWeek)).size !== hours.length ||
       hours.some(rule => rule.startTime >= rule.endTime) || !services.some(item => item.isActive !== false)) {
     throw new Error("Check opening hours and active services in client configuration");
+  }
+  const ids = new Set(services.map((_, index) => "service-" + index));
+  if (staff && (!staff.some(member => member.isActive) ||
+      staff.some(member => member.services?.some(item => !ids.has(item.serviceId))))) {
+    throw new Error("Check staff and service IDs");
   }
   const now = new Date().toISOString();
   const dates = { createdAt: now, updatedAt: now };
   const businessId = "client";
   return {
-    businesses: [{ ...business, ...dates, id: businessId, timezone: "Asia/Jerusalem", isActive: true }],
+    businesses: [{ ...business, staff, ...dates, id: businessId, timezone: "Asia/Jerusalem", isActive: true }],
     services: services.map((service, index) => ({
       ...service, ...dates, businessId, id: "service-" + index,
       isActive: service.isActive ?? true, description: service.description ?? "",

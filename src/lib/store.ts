@@ -1,3 +1,4 @@
+import { providers, publicServices, serviceFor } from "./staff";
 import { clientStore } from "./client-store";
 import { todayKey } from "./format";
 import { promises as fs } from "node:fs";
@@ -13,6 +14,7 @@ import type {
   DemoRequest,
   Service,
   Slot,
+  StaffMember,
 } from "@/lib/types";
 
 const DATA_FILE = process.env.BOOKEASY_DATA_FILE
@@ -110,8 +112,8 @@ export async function getBusinessBundle(slug: string): Promise<BusinessBundle | 
   }
 
   return {
-    business,
-    services: store.services.filter((service) => service.businessId === business.id),
+    business: { ...business, staff: business.staff?.filter(member => member.isActive) },
+    services: publicServices(business, store.services.filter(service => service.businessId === business.id)),
     availabilityRules: store.availabilityRules.filter((rule) => rule.businessId === business.id),
     bookings: store.bookings.filter((booking) => booking.businessId === business.id),
   };
@@ -133,7 +135,42 @@ export async function getAdminBusinessBundle(businessId = "biz_barber"): Promise
   };
 }
 
-export async function getSlotsForService(businessId: string, serviceId: string, date: string): Promise<Slot[]> {
+export async function saveStaff(businessId: string, staff: StaffMember[], revision: number) {
+  return updateStore(store => {
+    const business = store.businesses.find(item => item.id === businessId);
+    if (!business || (business.staffRevision ?? 0) !== revision) throw new Error("רעננו את הדף ונסו שוב");
+    const existing = business.staff ?? [];
+    if (existing.some(old => !staff.some(member => member.id === old.id))) {
+      throw new Error("אפשר להשבית עובד ולשמור את היסטוריית התורים שלו");
+    }
+    const ids = new Set(store.services.filter(service => service.businessId === businessId).map(service => service.id));
+    if (staff.some(member => member.services?.some(item => !ids.has(item.serviceId)))) {
+      throw new Error("אחד השירותים אינו קיים בעסק");
+    }
+    const first = staff.find(member => member.isActive);
+    if (!first) throw new Error("יש להשאיר לפחות עובד פעיל אחד");
+    for (const booking of store.bookings) {
+      if (booking.businessId === businessId && !booking.staffId) {
+        booking.staffId = first.id;
+        booking.staffName = first.name;
+      }
+    }
+    business.staff = staff;
+    business.staffRevision = revision + 1;
+    business.updatedAt = new Date().toISOString();
+    return business;
+  });
+}
+
+function resolveProvider(business: Business, service: Service, staffId?: string) {
+  if (!business.staff?.length && !staffId) return { service, member: undefined };
+  const choices = providers(business, service);
+  const member = staffId ? choices.find(item => item.id === staffId) : choices.length === 1 ? choices[0] : undefined;
+  if (!member) return null;
+  return { service: serviceFor(service, member), member };
+}
+
+export async function getSlotsForService(businessId: string, serviceId: string, date: string, staffId?: string): Promise<Slot[]> {
   const store = await readStore();
   const service = store.services.find((item) => item.id === serviceId && item.businessId === businessId && item.isActive);
   const business = store.businesses.find((item) => item.id === businessId && item.isActive);
@@ -142,10 +179,11 @@ export async function getSlotsForService(businessId: string, serviceId: string, 
     return [];
   }
 
-  return createSlots(store, businessId, service, date);
+  const choice = resolveProvider(business, service, staffId);
+  return choice ? createSlots(store, businessId, choice.service, date, choice.member) : [];
 }
 
-export function createSlots(store: BookeasyStore, businessId: string, service: Service, date: string): Slot[] {
+export function createSlots(store: BookeasyStore, businessId: string, service: Service, date: string, member?: StaffMember): Slot[] {
   const today = todayKey();
   const requested = Date.parse(date + "T00:00:00Z");
   if (!Number.isFinite(requested) || new Date(requested).toISOString().slice(0, 10) !== date ||
@@ -160,9 +198,8 @@ export function createSlots(store: BookeasyStore, businessId: string, service: S
     return [];
   }
 
-  const rules = store.availabilityRules.filter(
-    (rule) => rule.businessId === businessId && rule.dayOfWeek === dayOfWeek && rule.isActive,
-  );
+  const schedule = member?.hours ?? store.availabilityRules.filter(rule => rule.businessId === businessId);
+  const rules = schedule.filter(rule => rule.dayOfWeek === dayOfWeek && rule.isActive);
 
   const slots = rules.flatMap((rule) => {
     const start = minutesFromTime(rule.startTime);
@@ -178,7 +215,7 @@ export function createSlots(store: BookeasyStore, businessId: string, service: S
         date,
         startTime,
         endTime,
-        available: isSlotAvailable(store, businessId, date, startTime, endTime),
+        available: isSlotAvailable(store, businessId, date, startTime, endTime, member?.id),
       });
     }
 
@@ -188,7 +225,7 @@ export function createSlots(store: BookeasyStore, businessId: string, service: S
   return slots;
 }
 
-export function isSlotAvailable(store: BookeasyStore, businessId: string, date: string, startTime: string, endTime: string) {
+export function isSlotAvailable(store: BookeasyStore, businessId: string, date: string, startTime: string, endTime: string, staffId?: string) {
   const blocked = store.availabilityExceptions.some((item) => {
     if (item.businessId !== businessId || item.date !== date || item.type !== "closed") {
       return false;
@@ -206,7 +243,7 @@ export function isSlotAvailable(store: BookeasyStore, businessId: string, date: 
   }
 
   return !store.bookings.some((booking) => {
-    if (booking.businessId !== businessId || booking.date !== date) {
+    if (booking.businessId !== businessId || booking.date !== date || booking.staffId !== staffId) {
       return false;
     }
 
@@ -219,6 +256,9 @@ export function isSlotAvailable(store: BookeasyStore, businessId: string, date: 
 }
 
 export async function createBooking(input: {
+  staffId?: string;
+  quotedPrice?: number;
+  quotedDuration?: number;
   businessId: string;
   serviceId: string;
   date: string;
@@ -237,8 +277,13 @@ export async function createBooking(input: {
       throw new Error("השירות שבחרת לא זמין כרגע");
     }
 
-    const endTime = timeFromMinutes(minutesFromTime(input.startTime) + service.durationMinutes);
-    const slots = createSlots(store, input.businessId, service, input.date);
+    const choice = resolveProvider(business, service, input.staffId);
+    if (!choice) throw new Error("בחרו נותן שירות זמין");
+    if ((input.quotedPrice !== undefined && input.quotedPrice !== choice.service.price) ||
+        (input.quotedDuration !== undefined && input.quotedDuration !== choice.service.durationMinutes)) {
+      throw new Error("פרטי השירות השתנו. רעננו את הדף לפני ההזמנה");
+    }
+    const slots = createSlots(store, input.businessId, choice.service, input.date, choice.member);
     const slot = slots.find((item) => item.startTime === input.startTime);
 
     if (!slot || !slot.available) {
@@ -255,7 +300,10 @@ export async function createBooking(input: {
       notes: input.notes ?? "",
       date: input.date,
       startTime: input.startTime,
-      endTime,
+      endTime: slot.endTime,
+      staffId: choice.member?.id,
+      staffName: choice.member?.name,
+      price: choice.service.price,
       status: "confirmed",
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -290,7 +338,7 @@ export async function updateBookingStatus(id: string, status: BookingStatus) {
 
     if ((status === "pending" || status === "confirmed") &&
         !isSlotAvailable({ ...store, bookings: store.bookings.filter(other => other.id !== id) },
-          booking.businessId, booking.date, booking.startTime, booking.endTime)) {
+          booking.businessId, booking.date, booking.startTime, booking.endTime, booking.staffId)) {
       throw new Error("השעה כבר תפוסה");
     }
     booking.status = status;
@@ -347,6 +395,13 @@ export async function deleteService(id: string) {
       return { deleted: false, deactivated: true };
     }
 
+    const business = store.businesses.find(item => item.id === store.services[serviceIndex].businessId);
+    if (business?.staff) {
+      for (const member of business.staff) {
+        member.services = member.services?.filter(item => item.serviceId !== id);
+      }
+      business.staffRevision = (business.staffRevision ?? 0) + 1;
+    }
     store.services.splice(serviceIndex, 1);
     return { deleted: true, deactivated: false };
   });

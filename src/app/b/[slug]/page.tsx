@@ -1,3 +1,4 @@
+import { serviceQuote } from "@/lib/staff";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, CheckCircle2, MapPin, Phone } from "lucide-react";
@@ -57,18 +58,21 @@ export default async function BusinessBookingPage({ params }: { params: Promise<
                 {services
                   .filter((service) => service.isActive)
                   .slice(0, 3)
-                  .map((service) => (
+                  .map((service) => {
+                    const quote = serviceQuote(business, service);
+                    return (
                     <div key={service.id} className="rounded-[8px] bg-white p-3 text-foreground">
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                           <CheckCircle2 size={17} className="text-primary" aria-hidden="true" />
                           <span className="font-bold">{service.name}</span>
                         </div>
-                        <span className="font-extrabold text-primary">{formatPrice(service.price)}</span>
+                        <span className="font-extrabold text-primary">{quote.variable && "החל מ־"}{formatPrice(quote.price)}</span>
                       </div>
-                      <p className="mt-1 text-sm text-muted">{formatDuration(service.durationMinutes)}</p>
+                      <p className="mt-1 text-sm text-muted">{quote.variable ? "לפי נותן השירות" : formatDuration(quote.durationMinutes)}</p>
                     </div>
-                  ))}
+                    );
+                  })}
               </div>
             </div>
           </div>

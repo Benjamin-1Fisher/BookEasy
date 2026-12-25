@@ -31,9 +31,13 @@ npm run dev
 
 The dashboard opens the barbershop by default and includes an option to switch demo businesses.
 
+## Staff calendars
+
+Use the dashboard to set each employee’s services, rates, durations and weekly hours. Customers choose a provider when multiple people offer a service. Appointments for different employees can overlap. [Setup and pricing](deploy/README.md)
+
 ## How bookings work
 
-The server generates candidate start times every 30 minutes from the start of each working period. The full service must fit within that period. Closed periods and overlapping pending or confirmed bookings make a time unavailable.
+The server generates candidate start times every 30 minutes from the start of each working period. The full service must fit within that period. Closed periods and overlapping pending or confirmed bookings for the same employee make a time unavailable.
 
 The server checks availability again when the customer submits the form. New bookings are confirmed immediately. Existing pending requests retain their original status. From the dashboard, the owner can change booking status, add or edit services, set prices and durations, manage weekly hours, and update the public profile.
 

@@ -6,7 +6,17 @@ export type AvailabilityExceptionType = "closed" | "extra_open";
 
 export type BusinessCategory = "barber" | "nails" | "clinic" | "fitness" | "other";
 
+export type StaffMember = {
+  id: string;
+  name: string;
+  isActive: boolean;
+  services?: { serviceId: string; price?: number; durationMinutes?: number }[];
+  hours?: Omit<AvailabilityRule, "businessId" | "id">[];
+};
+
 export type Business = {
+  staff?: StaffMember[];
+  staffRevision?: number;
   id: string;
   slug: string;
   name: string;
@@ -57,6 +67,9 @@ export type AvailabilityException = {
 };
 
 export type Booking = {
+  staffId?: string;
+  staffName?: string;
+  price?: number;
   id: string;
   businessId: string;
   serviceId: string;

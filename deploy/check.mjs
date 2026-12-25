@@ -87,7 +87,47 @@ try {
   await start();
   const restored = await (await request("/api/admin/summary", { headers })).json();
   assert.deepEqual(restored.bookings, summary.bookings);
-  console.log("Client checks passed");
+  const staff = [
+    { id: "first", name: "Dana", isActive: true },
+    {
+      id: "second", name: "Tom", isActive: true,
+      services: [{ serviceId: "service-0", price: 117, durationMinutes: 60 }],
+      hours: [{ dayOfWeek: day.getUTCDay(), isActive: true, startTime: "09:00", endTime: "11:00" }],
+    },
+  ];
+  const saveTeam = (revision, members) => request("/api/admin/staff", {
+    method: "PUT", headers: { ...headers, origin: "https://test.example", "content-type": "application/json" },
+    body: JSON.stringify({ businessId: "client", staff: members, revision }),
+  });
+  assert.equal((await saveTeam(0, staff)).status, 200);
+  assert.equal((await saveTeam(0, staff)).status, 400);
+  const slotsFor = async id => {
+    const query = new URLSearchParams({ date: payload.date, serviceId: payload.serviceId, staffId: id });
+    return (await (await request("/api/businesses/client/slots?" + query)).json()).slots;
+  };
+  assert.equal((await slotsFor("first"))[0].available, false);
+  assert.deepEqual((await slotsFor("second")).map(slot => slot.startTime), ["09:00", "09:30", "10:00"]);
+  assert.match(await (await request("/")).text(), /אצל מי תרצו לקבוע/);
+  assert.equal((await book(payload)).status, 400);
+  assert.equal((await book({ ...payload, staffId: "first" })).status, 400);
+  const second = { ...payload, staffId: "second" };
+  assert.equal((await book({ ...second, serviceId: "service-1" })).status, 400);
+  assert.equal((await book({ ...second, startTime: "10:30" })).status, 400);
+  assert.equal((await book({ ...second, quotedPrice: 99 })).status, 400);
+  const result = await book(second);
+  assert.equal(result.status, 201);
+  const booking = (await result.json()).booking;
+  assert.equal(booking.staffName, "Tom");
+  assert.equal(booking.price, 117);
+  assert.equal(booking.endTime, "10:00");
+  assert.equal(booking.status, "confirmed");
+  assert.equal((await book({ ...second, startTime: "09:30" })).status, 400);
+  const pair = await Promise.all(staff.map(member => book({ ...payload, startTime: "10:00", staffId: member.id })));
+  assert.deepEqual(pair.map(response => response.status), [201, 201]);
+  assert.equal((await saveTeam(1, [staff[0], { ...staff[1], isActive: false }])).status, 200);
+  assert.deepEqual(await slotsFor("second"), []);
+  assert.doesNotMatch(await (await request("/")).text(), /אצל מי תרצו לקבוע/);
+  console.log("Client and staff checks passed");
 } finally {
   await stop();
   rmSync(directory, { recursive: true, force: true });

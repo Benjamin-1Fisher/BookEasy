@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { StaffTab } from "./StaffTab";
 import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import {
@@ -18,6 +19,7 @@ import {
   Settings,
   ToggleLeft,
   Trash2,
+  Users,
 } from "lucide-react";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { BusinessIcon, businessIconOptions } from "@/components/ui/BusinessIcon";
@@ -47,12 +49,13 @@ type DashboardShellProps = {
   initialData: DashboardInitialData;
 };
 
-type Tab = "overview" | "bookings" | "services" | "availability" | "profile";
+type Tab = "staff" | "overview" | "bookings" | "services" | "availability" | "profile";
 
 const tabs: Array<{ id: Tab; label: string; icon: typeof LayoutDashboard }> = [
   { id: "overview", label: "סקירה", icon: LayoutDashboard },
   { id: "bookings", label: "הזמנות", icon: ClipboardList },
   { id: "services", label: "שירותים", icon: Settings },
+  { id: "staff", label: "צוות ויומנים", icon: Users },
   { id: "availability", label: "זמינות", icon: CalendarDays },
   { id: "profile", label: "עמוד העסק", icon: LinkIcon },
 ];
@@ -198,7 +201,7 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
           ) : null}
 
           {activeTab === "bookings" ? (
-            <BookingsTab
+            <BookingsTab business={business}
               bookings={bookings}
               services={services}
               onStatusChange={async (id, status) => {
@@ -230,6 +233,11 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
               setError={setError}
             />
           ) : null}
+
+          {activeTab === "staff" && (
+            <StaffTab key={business.staffRevision ?? 0} business={business} services={services}
+              rules={availabilityRules} refreshSummary={refreshSummary} notify={notify} />
+          )}
 
           {activeTab === "availability" ? (
             <AvailabilityTab
@@ -349,17 +357,21 @@ function OverviewTab({
 }
 
 function BookingsTab({
+  business,
   bookings,
   services,
   onStatusChange,
 }: {
   bookings: Booking[];
   services: Service[];
+  business: Business;
   onStatusChange: (id: string, status: BookingStatus) => Promise<void>;
 }) {
   const [filter, setFilter] = useState<"upcoming" | "past" | "all">("upcoming");
   const today = todayKey();
+  const [staffId, setStaffId] = useState("");
   const filteredBookings = bookings.filter((booking) => {
+    if (staffId && booking.staffId !== staffId) return false;
     if (filter === "upcoming") {
       return booking.date >= today;
     }
@@ -371,6 +383,13 @@ function BookingsTab({
 
   return (
     <Panel title="ניהול הזמנות" icon={ClipboardList}>
+      {business.staff?.length ? (
+        <select className="mb-4 rounded-lg border border-line bg-white p-3" aria-label="סינון לפי עובד"
+          value={staffId} onChange={event => setStaffId(event.target.value)}>
+          <option value="">כל העובדים</option>
+          {business.staff.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
+        </select>
+      ) : null}
       <div className="mb-4 flex flex-wrap gap-2">
         {[
           ["upcoming", "קרובות"],
@@ -409,7 +428,10 @@ function BookingsTab({
                   <tr key={booking.id}>
                     <td className="border-b border-line px-3 py-3 font-bold">{booking.customerName}</td>
                     <td className="ltr border-b border-line px-3 py-3 text-right">{booking.customerPhone}</td>
-                    <td className="border-b border-line px-3 py-3">{service?.name ?? "שירות לא נמצא"}</td>
+                    <td className="border-b border-line px-3 py-3">{service?.name ?? "שירות לא נמצא"}
+                      {booking.staffName && <p className="font-bold text-primary">{booking.staffName}</p>}
+                      {booking.price !== undefined && <span>{formatPrice(booking.price)}</span>}
+                    </td>
                     <td className="border-b border-line px-3 py-3">
                       {booking.date} · <span className="ltr inline-block">{booking.startTime}</span>
                     </td>
@@ -700,7 +722,7 @@ function AvailabilityTab({
   return (
     <Panel title="ניהול זמינות" icon={CalendarDays}>
       <p className="mb-5 leading-7 text-muted">
-        בחרו ימי עבודה ושעות עבודה. המערכת לא תאפשר שתי הזמנות חופפות באותה שעה.
+        בחרו ימי עבודה ושעות עבודה. השעות חלות על עובדים ללא שעות אישיות. כל עובד מקבל תור אחד בכל פעם.
       </p>
       <div className="grid gap-3">
         {normalizedRules.map((rule) => (
@@ -935,7 +957,7 @@ function BookingList({ bookings, services, compact = false }: { bookings: Bookin
               <div>
                 <p className="font-extrabold">{booking.customerName}</p>
                 <p className="mt-1 text-sm text-muted">
-                  {service?.name ?? "שירות לא נמצא"} · <span className="ltr inline-block">{booking.startTime}</span>
+                  {service?.name ?? "שירות לא נמצא"} {booking.staffName && "· " + booking.staffName} · <span className="ltr inline-block">{booking.startTime}</span>
                 </p>
               </div>
               <span className="w-fit rounded-full bg-[#e8f3ef] px-3 py-1 text-xs font-extrabold text-primary">
@@ -961,7 +983,7 @@ function LaunchPriceNotice() {
           <div>
             <p className="text-sm font-bold text-[#d7a44a]">{launchPlan.badge}</p>
             <h2 className="mt-1 text-2xl font-extrabold">
-              {launchPlan.name} ב-{launchPlan.priceLabel} {launchPlan.periodLabel}
+              {launchPlan.name} ב-{launchPlan.priceLabel} {launchPlan.periodLabel} · {launchPlan.staffLabel}
             </h2>
             <p className="mt-1 text-white/75">{launchPlan.lockMessage}</p>
           </div>

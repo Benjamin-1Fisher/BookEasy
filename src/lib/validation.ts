@@ -5,6 +5,9 @@ const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
 export const bookingSchema = z.object({
+  staffId: z.string().min(1).optional(),
+  quotedPrice: z.number().optional(),
+  quotedDuration: z.number().optional(),
   businessId: z.string().min(1, "חסר מזהה עסק"),
   serviceId: z.string().min(1, "צריך לבחור שירות"),
   date: z.string().regex(dateRegex, "צריך לבחור תאריך תקין"),
@@ -90,4 +93,43 @@ export const businessPatchSchema = z.object({
   phone: z.string().trim().regex(phoneRegex, "מספר הטלפון נראה לא תקין").optional(),
   whatsapp: z.string().trim().regex(phoneRegex, "מספר הוואטסאפ נראה לא תקין").optional(),
   address: z.string().trim().max(140, "הכתובת ארוכה מדי").optional(),
+});
+
+const staffService = z.object({
+  serviceId: z.string().min(1),
+  price: serviceSchema.shape.price.optional(),
+  durationMinutes: serviceSchema.shape.durationMinutes.optional(),
+});
+
+const staffHours = availabilityRuleSchema.omit({ id: true, businessId: true });
+
+export const staffSchema = z.array(z.object({
+  id: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
+  name: z.string().trim().min(1, "יש להזין שם לעובד").max(80),
+  isActive: z.boolean().default(true),
+  services: z.array(staffService).optional(),
+  hours: z.array(staffHours).max(7).optional(),
+})).min(1).superRefine((staff, ctx) => {
+  function problem(message: string) {
+    ctx.addIssue({ code: "custom", message });
+  }
+  if (new Set(staff.map(member => member.id)).size !== staff.length ||
+      new Set(staff.map(member => member.name)).size !== staff.length) {
+    problem("יש לבחור שמות ומזהים שונים לעובדים");
+  }
+  for (const member of staff) {
+    const { services, hours } = member;
+    if (services && (new Set(services.map(item => item.serviceId)).size !== services.length ||
+        (member.isActive && !services.length))) problem("בדקו את בחירת השירותים של " + member.name);
+    if (hours && (new Set(hours.map(rule => rule.dayOfWeek)).size !== hours.length ||
+        hours.some(rule => rule.isActive && rule.startTime >= rule.endTime))) {
+      problem("בדקו את שעות העבודה של " + member.name);
+    }
+  }
+});
+
+export const staffUpdateSchema = z.object({
+  businessId: z.string().min(1),
+  revision: z.number().int().nonnegative(),
+  staff: staffSchema,
 });

@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Check, CheckCircle2, Clock3, MessageSquareText, UserRound } from "lucide-react";
 import { todayKey, formatDate, formatDuration, formatPrice } from "@/lib/format";
+import { providers, serviceFor, serviceQuote } from "@/lib/staff";
 import type { Booking, Business, Service, Slot } from "@/lib/types";
 
 type BookingFlowProps = {
@@ -35,16 +36,24 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
   const [error, setError] = useState("");
   const [booking, setBooking] = useState<Booking | null>(null);
 
-  const selectedService = activeServices.find((service) => service.id === selectedServiceId) ?? activeServices[0];
-  const step = booking ? 4 : selectedSlot ? 3 : selectedServiceId ? 2 : 1;
+  const [chosenId, setChosenId] = useState("");
+  const base = activeServices.find((service) => service.id === selectedServiceId) ?? activeServices[0];
+  const choices = base ? providers(business, base) : [];
+  const member = choices.length === 1 ? choices[0] : choices.find(item => item.id === chosenId);
+  const staffId = member?.id;
+  const needsChoice = choices.length > 1 && !staffId;
+  const selectedService = base && serviceFor(base, member);
+  const step = booking ? 4 : selectedSlot ? 3 : needsChoice ? 1 : 2;
 
   useEffect(() => {
-    if (!selectedServiceId || !date) {
+    if (!selectedServiceId || !date || needsChoice) {
       return;
     }
 
     let ignore = false;
-    fetch(`/api/businesses/${business.id}/slots?serviceId=${selectedServiceId}&date=${date}`)
+    const query = new URLSearchParams({ serviceId: selectedServiceId, date });
+    if (staffId) query.set("staffId", staffId);
+    fetch(`/api/businesses/${business.id}/slots?${query}`)
       .then((response) => response.json())
       .then((data: { slots?: Slot[]; error?: string }) => {
         if (ignore) {
@@ -73,7 +82,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
     return () => {
       ignore = true;
     };
-  }, [business.id, selectedServiceId, date]);
+  }, [business.id, selectedServiceId, date, staffId, needsChoice]);
 
   async function submitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,6 +101,9 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
       body: JSON.stringify({
         businessId: business.id,
         serviceId: selectedService.id,
+        staffId,
+        quotedPrice: selectedService.price,
+        quotedDuration: selectedService.durationMinutes,
         date: selectedSlot.date,
         startTime: selectedSlot.startTime,
         customerName: form.customerName,
@@ -135,7 +147,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
         </div>
         <div className="mt-5 grid gap-2">
           {[
-            ["1", "בחירת שירות", Boolean(selectedServiceId)],
+            ["1", choices.length > 1 ? "בחירת שירות ועובד" : "בחירת שירות", !needsChoice],
             ["2", "בחירת תאריך ושעה", Boolean(selectedSlot)],
             ["3", "פרטי לקוח", Boolean(form.customerName && form.customerPhone)],
             ["4", "אישור התור", Boolean(booking)],
@@ -158,18 +170,22 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
         {booking ? (
           <Confirmation business={business} service={selectedService} booking={booking} />
         ) : (
-          <>
+          <fieldset className="grid min-w-0 gap-5" disabled={submitting}>
             <section className="soft-card rounded-[8px] p-5">
               <div className="flex items-center gap-2">
                 <MessageSquareText size={20} className="text-primary" aria-hidden="true" />
                 <h2 className="text-xl font-extrabold">1. בוחרים שירות</h2>
               </div>
               <div className="mt-4 grid gap-3">
-                {activeServices.map((service) => (
+                {activeServices.map((service) => {
+                const quote = serviceQuote(business, service);
+                return (
                   <button
                     key={service.id}
                     type="button"
                     onClick={() => {
+                      if (selectedServiceId === service.id) return;
+                      setChosenId("");
                       setSelectedSlot(null);
                       setError("");
                       setLoadingSlots(true);
@@ -187,14 +203,39 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
                         <p className="mt-1 leading-7 text-muted">{service.description}</p>
                       </div>
                       <div className="text-left">
-                        <p className="font-extrabold text-primary">{formatPrice(service.price)}</p>
-                        <p className="mt-1 text-sm font-bold text-muted">{formatDuration(service.durationMinutes)}</p>
+                        <p className="font-extrabold text-primary">{quote.variable && "החל מ־"}{formatPrice(quote.price)}</p>
+                        <p className="mt-1 text-sm font-bold text-muted">{quote.variable ? "לפי נותן השירות" : formatDuration(quote.durationMinutes)}</p>
                       </div>
                     </div>
                   </button>
-                ))}
+                );
+              })}
               </div>
+              {choices.length > 1 && (
+                <fieldset className="mt-5 grid gap-2">
+                  <legend className="mb-2 text-lg font-extrabold">אצל מי תרצו לקבוע?</legend>
+                  {choices.map(person => {
+                    const offer = serviceFor(base, person);
+                    return (
+                      <label key={person.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3 has-checked:border-primary has-checked:bg-[#e8f3ef]">
+                        <input type="radio" name="provider" checked={staffId === person.id}
+                          onChange={() => {
+                            setChosenId(person.id);
+                            setSelectedSlot(null);
+                            setSlots([]);
+                            setLoadingSlots(true);
+                            setError("");
+                          }} />
+                        <strong>{person.name}</strong>
+                        <span className="ms-auto text-sm">{formatDuration(offer.durationMinutes)} · {formatPrice(offer.price)}</span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              )}
+              {choices.length === 1 && <p className="mt-3 font-bold">נותן השירות · {member?.name}</p>}
             </section>
+            {!needsChoice && <>
 
             <section className="soft-card rounded-[8px] p-5">
               <div className="flex items-center gap-2">
@@ -222,9 +263,9 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
               <div className="mt-4">
                 <p className="mb-3 flex items-center gap-2 text-sm font-bold text-muted">
                   <Clock3 size={16} aria-hidden="true" />
-                  שעות פנויות עבור {formatDate(date)}
+                  {date ? "שעות פנויות עבור " + formatDate(date) : "בחרו תאריך"}
                 </p>
-                {loadingSlots ? (
+                {!date ? null : loadingSlots ? (
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {Array.from({ length: 8 }).map((_, index) => (
                       <span key={index} className="h-11 animate-pulse rounded-[8px] bg-[#eef1ee]" />
@@ -298,7 +339,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
 
               {selectedSlot ? (
                 <div className="mt-4 rounded-[8px] bg-[#e8f3ef] p-4 text-sm font-bold text-primary">
-                  סיכום: {selectedService.name}, {formatDate(selectedSlot.date)}, בשעה{" "}
+                  {selectedService.name} {member && "· " + member.name} · {formatPrice(selectedService.price)} · {formatDuration(selectedService.durationMinutes)} · {formatDate(selectedSlot.date)}, בשעה{" "}
                   <span className="ltr inline-block">{selectedSlot.startTime}</span>
                 </div>
               ) : null}
@@ -314,7 +355,8 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
                 <CheckCircle2 size={18} aria-hidden="true" />
               </button>
             </form>
-          </>
+            </>}
+          </fieldset>
         )}
       </div>
     </section>
@@ -336,8 +378,9 @@ function Confirmation({ business, service, booking }: { business: Business; serv
           <span className="font-extrabold">עסק:</span> {business.name}
         </p>
         <p>
-          <span className="font-extrabold">שירות:</span> {service.name}
+          <span className="font-extrabold">שירות:</span> {service.name} · {formatPrice(booking.price ?? service.price)}
         </p>
+        {booking.staffName && <p><strong>נותן השירות · </strong>{booking.staffName}</p>}
         <p>
           <span className="font-extrabold">מועד:</span> {formatDate(booking.date)}, שעה{" "}
           <span className="ltr inline-block">{booking.startTime}</span>
