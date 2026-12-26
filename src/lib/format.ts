@@ -53,9 +53,9 @@ export function todayKey() {
 
 export function getBusinessToneClasses(tone: "teal" | "rose" | "blue") {
   const tones = {
-    teal: "from-[#0d3032] via-[#0d6b62] to-[#9fb6a6]",
-    rose: "from-[#321d28] via-[#8f4e66] to-[#d2a37f]",
-    blue: "from-[#102f34] via-[#315d70] to-[#9bb8bd]",
+    teal: "from-[#0d3032] via-[#09534c] to-[#125047]",
+    rose: "from-[#321d28] via-[#713c51] to-[#743f39]",
+    blue: "from-[#102f34] via-[#214c5e] to-[#315464]",
   };
 
   return tones[tone];

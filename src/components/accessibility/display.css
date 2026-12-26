@@ -1,0 +1,123 @@
+/* Always support keyboard navigation. The optional setting reinforces focus
+   for every input method. Two colors keep the ring visible over photography. */
+html body :focus-visible:not(#be-access-panel input,main),
+html[data-be-keyboard] body :focus:not(#be-access-panel input,main),
+#be-access-panel label:has(:focus-visible) {
+  outline: 3px solid #1154ea !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 3px white, 0 0 0 6px #1154ea, 0 0 0 8px white !important;
+  scroll-margin-block: 18px;
+}
+html[data-be-keyboard] body :focus:not(#be-access-panel input,main) {
+  outline: 4px solid #112859 !important;
+  box-shadow: 0 0 0 10px #ffda55 !important;
+  scroll-margin-block: 34px;
+}
+html[data-be-links] body a[href] {
+  text-decoration: underline solid currentColor .13em !important;
+  text-underline-offset: .22em !important;
+}
+html[data-be-font] body, html[data-be-font] body *:not(svg,svg *,#be-access-panel *) {
+  font-family: Arial, sans-serif !important;
+  letter-spacing: normal !important;
+  font-style: normal !important;
+}
+html[data-be-spacing] body :is(p,li,span,h1,h2,h3,h4,a,label,button,summary,input,textarea):not(#be-access-panel *) {
+  line-height: 1.65 !important;
+  word-spacing: .16em !important;
+  letter-spacing: .05em !important;
+}
+html[data-be-color=gray] { filter: grayscale(1); }
+html[data-be-color=gray] dialog[open] { filter: grayscale(1); }
+html[data-be-color=dark] { --paper: #0c1727; --ink-be: #fff; --link-be: #a8daff; color-scheme: dark; }
+html[data-be-color=light] { --paper: #fff; --ink-be: #101010; --link-be: #003ca9; color-scheme: light; }
+html[data-be-color=strong] { --paper: #000; --ink-be: #ffec55; --link-be: #6ffaff; color-scheme: dark; }
+html:is([data-be-color=dark],[data-be-color=strong]) #be-access-panel {
+  --be-fg: var(--ink-be);
+  --be-bg: var(--paper);
+  --be-muted: var(--ink-be);
+  --be-rule: #8392a5;
+  --be-soft: #192c41;
+  --be-active: #23384e;
+  --be-blue: var(--link-be);
+  --be-on: var(--paper);
+  color-scheme: dark;
+}
+/* Keep control boundaries and selected states visible in custom business themes. */
+#be-content :is(input:not([type=hidden]), textarea, select) { border-color: #76898a; }
+#be-content :is(input[type=checkbox], input[type=radio]) { accent-color: var(--primary); }
+#be-content { overflow-wrap: anywhere; zoom: var(--be-zoom, 1); font-size: calc(1rem * var(--be-type,1)); }
+#be-content .grid > *, #be-content .flex > * { min-inline-size: 0; }
+#be-content :is(input,textarea,select) { max-inline-size: 100%; }
+#be-content :is(button,a,input,textarea,select,summary) { scroll-margin-block: 20px; }
+@media(max-width: 767px) {
+  html:has(.booking-shortcut) { scroll-padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .booking-shortcut { padding-bottom: max(12px,env(safe-area-inset-bottom)); }
+  #be-content :is(input,textarea,select) { font-size: max(16px, 1em); }
+}
+html:is([data-be-color=dark],[data-be-color=light],[data-be-color=strong]) {
+  &, & body, & #be-content, & #be-content :not(svg,svg *) {
+    color: var(--ink-be) !important;
+    background-color: var(--paper) !important;
+    background-image: none !important;
+    border-color: currentColor !important;
+    text-shadow: none !important;
+  }
+  & #be-content a { color: var(--link-be) !important; text-decoration: underline !important; }
+  & #be-content :is(button, input, textarea, select, summary, .booking-shortcut a) {
+    border: 2px solid var(--link-be) !important;
+    accent-color: var(--link-be);
+  }
+  & #be-content :is([aria-pressed=true],[aria-current=page],[aria-selected=true],:disabled,[aria-current=step]) {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+  }
+  & #be-content :is([aria-pressed=true],[aria-current=page],[aria-selected=true],[aria-current=step]),
+  & #be-content :is([aria-pressed=true],[aria-current=page],[aria-selected=true],[aria-current=step]) :not(svg,svg *) {
+    background-color: var(--ink-be) !important;
+    color: var(--paper) !important;
+  }
+  & #be-content :disabled { border-style: dashed !important; }
+  & #be-content :is(input,textarea)::placeholder { color: var(--ink-be); opacity: 1; }
+}
+
+/* Text and page magnification are independent. Keep the dialog at normal size. */
+#be-content {
+  --text-xs: calc(.75rem * var(--be-type,1));
+  --text-sm: calc(.875rem * var(--be-type,1));
+  --text-base: calc(1rem * var(--be-type,1));
+  --text-lg: calc(1.125rem * var(--be-type,1));
+  --text-xl: calc(1.25rem * var(--be-type,1));
+  --text-2xl: calc(1.5rem * var(--be-type,1));
+  --text-3xl: calc(1.875rem * var(--be-type,1));
+  --text-4xl: calc(2.25rem * var(--be-type,1));
+  --text-5xl: calc(3rem * var(--be-type,1));
+}
+html[data-be-sized] #be-content {
+  & :is(.flex, .inline-flex) { flex-wrap: wrap; }
+  & :is(h1,h2,h3,p,li,label,input,select,textarea,button,a) { line-height: 1.5; }
+  & :is(.container-shell.grid, fieldset .grid, form.grid, .grid.sm\:grid-cols-2) { grid-template-columns: minmax(0,1fr); }
+  & .lg\:sticky { position: static; }
+  & :is(button, select) { white-space: normal; height: auto; }
+  & #booking .grid.grid-cols-2 { grid-template-columns: repeat(auto-fit,minmax(min(100%,5em),1fr)); }
+  & .container-shell { max-width: calc(100% - 24px); }
+}
+html[data-be-large] #be-content {
+  & .grid:not(.place-items-center) { grid-template-columns: minmax(0,1fr); }
+  & :is(button, a, select, input) { max-width: 100%; }
+  & .booking-shortcut { position: static; }
+  & .soft-card { padding-inline: 12px; }
+  & h1 { font-size: min(var(--text-4xl), calc(16vw / var(--be-zoom, 1))); }
+  & input:is([type=date], [type=time]) {
+    padding-inline: 3px;
+    font-size: clamp(1rem, calc(8vw / var(--be-zoom, 1)), var(--text-base));
+  }
+}
+html[data-be-motion], html[data-be-motion] *, html[data-be-motion] *::before, html[data-be-motion] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html, *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

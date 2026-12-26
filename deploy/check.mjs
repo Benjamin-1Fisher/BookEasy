@@ -198,6 +198,10 @@ try {
   assert.equal(interrupted.rows.find(row => row.startTime === "11:30").kind, "closed");
   assert.equal(interrupted.rows.find(row => row.startTime === "12:00").kind, "free");
   assert.equal((await slotsFor("first")).find(slot => slot.startTime === "11:00").available, false);
+  if (process.env.CHECK_ACCESSIBILITY_BROWSER === "1") {
+    const { checkAccessibility } = await import("./accessibility.browser.mjs");
+    await checkAccessibility(env.PORT, password, payload.date);
+  }
   console.log("Client, staff and calendar checks passed");
 } finally {
   await stop();

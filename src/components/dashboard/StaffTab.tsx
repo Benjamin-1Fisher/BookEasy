@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { dayNames, formatPrice } from "@/lib/format";
 import { monthlyPrice, launchPlan } from "@/lib/pricing";
 import type { AvailabilityRule, Business, Service, StaffMember } from "@/lib/types";
@@ -15,6 +15,8 @@ const input = "focus-ring min-w-0 rounded-lg border border-line bg-white px-3 py
 type Offer = NonNullable<StaffMember["services"]>[number];
 
 export function StaffTab({ business, services, rules, refreshSummary, notify }: StaffProps) {
+  const addButton = useRef<HTMLButtonElement>(null);
+  const lastNameField = useRef<HTMLInputElement>(null);
   const [team, setTeam] = useState(business.staff ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -26,6 +28,7 @@ export function StaffTab({ business, services, rules, refreshSummary, notify }: 
 
   function add() {
     setTeam([...team, { id: crypto.randomUUID(), name: "", isActive: true }]);
+    requestAnimationFrame(() => lastNameField.current?.focus());
   }
 
   async function save(event: FormEvent) {
@@ -49,18 +52,26 @@ export function StaffTab({ business, services, rules, refreshSummary, notify }: 
       setError("החיבור נקטע. רעננו את הדף כדי לבדוק אם השינויים נשמרו.");
     } finally {
       setSaving(false);
+      // Saving can remount the form when its server revision changes.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) {
+          document.querySelector<HTMLButtonElement>('#dashboard-panel form[aria-labelledby="staff-heading"] button[type="submit"]')?.focus();
+        }
+      });
     }
   }
 
   return (
-    <form onSubmit={save} className="soft-card min-w-0 rounded-lg p-5">
-      <h2 className="text-xl font-extrabold">צוות ויומנים</h2>
+    <form onSubmit={save} aria-labelledby="staff-heading" className="soft-card min-w-0 rounded-lg p-5">
+      <h2 id="staff-heading" className="text-xl font-extrabold">צוות ויומנים</h2>
       <p className="mt-2 text-muted">לכל עובד יומן משלו. ברירת המחדל היא כל השירותים ושעות הפעילות של העסק.</p>
-      <p className="my-3 font-bold text-primary">מחיר חודשי לפי הצוות הפעיל · {formatPrice(monthlyPrice(activeCount))}</p>
+      <p role="status" className="my-3 font-bold text-primary">מחיר חודשי לפי הצוות הפעיל · {formatPrice(monthlyPrice(activeCount))}</p>
       <p className="text-sm">{launchPlan.staffLabel}</p>
       {!business.staff?.length && <p className="mt-3">בשמירה הראשונה התורים הקיימים ישויכו לעובד הפעיל הראשון ברשימה.</p>}
       <fieldset disabled={saving} className="mt-4 grid min-w-0 gap-4">
+        <legend className="sr-only">פרטי העובדים וזמינותם</legend>
         {team.map((member, index) => {
+          const label = member.name.trim() || `עובד ${index + 1}`;
           function update(patch: Partial<StaffMember>) {
             setTeam(team.map(item => item.id === member.id ? { ...item, ...patch } : item));
           }
@@ -71,19 +82,22 @@ export function StaffTab({ business, services, rules, refreshSummary, notify }: 
           }
           const hours = member.hours;
           return (
-            <section key={member.id} className="grid min-w-0 gap-4 rounded-lg border border-line p-4">
+            <div key={member.id} role="group" aria-label={`פרטי ${label}`} className="grid min-w-0 gap-4 rounded-lg border border-line p-4">
               <div className="flex flex-wrap items-center gap-3">
-                <label className="grid gap-1 font-bold">שם עובד {index + 1}
-                  <input className={input} required maxLength={80} value={member.name}
+                <label className="grid min-w-0 gap-1 font-bold">שם עובד {index + 1} (חובה)
+                  <input ref={index === team.length - 1 ? lastNameField : null} className={input} required maxLength={80} value={member.name}
                     onChange={event => update({ name: event.target.value })} />
                 </label>
-                <label><input type="checkbox" checked={member.isActive}
+                <label><input type="checkbox" className="focus-ring" checked={member.isActive}
                   onChange={event => update({ isActive: event.target.checked })} /> פעיל להזמנות</label>
                 {!business.staff?.some(item => item.id === member.id) &&
-                  <button type="button" onClick={() => setTeam(team.filter(item => item.id !== member.id))}>הסרת טיוטה</button>}
+                  <button type="button" className="focus-ring" aria-label={`הסרת טיוטה של ${label}`} onClick={() => {
+                    setTeam(team.filter(item => item.id !== member.id));
+                    addButton.current?.focus();
+                  }}>הסרת טיוטה</button>}
               </div>
               <label className="font-bold">
-                <input type="checkbox" checked={!!member.services} onChange={event => update({
+                <input type="checkbox" className="focus-ring" checked={!!member.services} onChange={event => update({
                   services: event.target.checked ? services.map(service => ({ serviceId: service.id })) : undefined,
                 })} /> התאמת שירותים, מחיר ומשך
               </label>
@@ -92,19 +106,19 @@ export function StaffTab({ business, services, rules, refreshSummary, notify }: 
                 {services.map(service => {
                   const offer = offers.find(item => item.serviceId === service.id);
                   return (
-                    <div key={service.id} className="grid items-center gap-2 sm:grid-cols-3">
-                      <label><input type="checkbox" checked={!!offer} onChange={event =>
+                    <div key={service.id} role="group" aria-label={`${service.name} אצל ${label}`} className="grid items-center gap-2 sm:grid-cols-3">
+                      <label><input type="checkbox" className="focus-ring" checked={!!offer} onChange={event =>
                         setOffer(service.id, event.target.checked ? { serviceId: service.id } : undefined)} /> {service.name}
                         {!service.isActive && " (מושבת)"}</label>
                       {offer && <>
-                        <label className="grid gap-1 text-sm">מחיר בש״ח
-                          <input className={input} type="number" min={0} max={10000} step="0.01" placeholder={String(service.price)}
+                        <label className="grid min-w-0 gap-1 text-sm">מחיר בש״ח
+                          <input className={input} aria-label={`מחיר בש״ח עבור ${service.name} אצל ${label}`} type="number" min={0} max={10000} step="0.01" placeholder={String(service.price)}
                             value={offer.price ?? ""} onChange={event => setOffer(service.id, {
                               ...offer, price: event.target.value === "" ? undefined : event.target.valueAsNumber,
                             })} />
                         </label>
-                        <label className="grid gap-1 text-sm">דקות
-                          <input className={input} type="number" min={15} max={360} placeholder={String(service.durationMinutes)}
+                        <label className="grid min-w-0 gap-1 text-sm">דקות
+                          <input className={input} aria-label={`דקות עבור ${service.name} אצל ${label}`} type="number" min={15} max={360} placeholder={String(service.durationMinutes)}
                             value={offer.durationMinutes ?? ""} onChange={event => setOffer(service.id, {
                               ...offer, durationMinutes: event.target.value === "" ? undefined : event.target.valueAsNumber,
                             })} />
@@ -115,7 +129,7 @@ export function StaffTab({ business, services, rules, refreshSummary, notify }: 
                 })}
               </div>}
               <label className="font-bold">
-                <input type="checkbox" checked={!!hours} onChange={event => update({ hours: event.target.checked ? defaults : undefined })} /> שעות עבודה אישיות במקום שעות העסק
+                <input type="checkbox" className="focus-ring" checked={!!hours} onChange={event => update({ hours: event.target.checked ? defaults : undefined })} /> שעות עבודה אישיות במקום שעות העסק
               </label>
               {hours && defaults.map(({ dayOfWeek }) => {
                 const day = dayNames[dayOfWeek];
@@ -126,24 +140,24 @@ export function StaffTab({ business, services, rules, refreshSummary, notify }: 
                 }
                 return (
                   <div className="grid items-center gap-2 sm:grid-cols-3" key={day}>
-                    <label><input type="checkbox" checked={rule.isActive}
+                    <label><input type="checkbox" className="focus-ring" checked={rule.isActive}
                       onChange={event => patchHours({ isActive: event.target.checked })} /> {day}</label>
                     {rule.isActive && <>
-                      <input type="time" required className={input} aria-label={"תחילת יום " + day} value={rule.startTime}
+                      <input type="time" required className={input} aria-label={`תחילת יום ${day} אצל ${label}`} value={rule.startTime}
                         onChange={event => patchHours({ startTime: event.target.value })} />
-                      <input type="time" required className={input} aria-label={"סיום יום " + day} value={rule.endTime}
+                      <input type="time" required className={input} aria-label={`סיום יום ${day} אצל ${label}`} value={rule.endTime}
                         onChange={event => patchHours({ endTime: event.target.value })} />
                     </>}
                   </div>
                 );
               })}
-            </section>
+            </div>
           );
         })}
         {error && <p role="alert" className="text-red-700">{error}</p>}
         <div className="flex flex-wrap gap-3">
-          <button type="button" className={input} onClick={add}>+ הוספת עובד</button>
-          {!!team.length && <button className="rounded-lg bg-primary px-5 py-3 font-bold text-white" type="submit">
+          <button type="button" className={input} ref={addButton} onClick={add}>+ הוספת עובד</button>
+          {!!team.length && <button className="focus-ring rounded-lg bg-primary px-5 py-3 font-bold text-white" type="submit">
             {saving ? "שומר..." : "שמירת צוות"}
           </button>}
         </div>

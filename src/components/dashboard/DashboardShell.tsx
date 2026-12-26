@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { CalendarTab } from "./CalendarTab";
 import { StaffTab } from "./StaffTab";
 import Link from "next/link";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useMemo, useRef, useState } from "react";
 import {
   BadgeDollarSign,
   CalendarClock,
@@ -86,6 +86,8 @@ const emptyService = {
 
 export function DashboardShell({ initialData, clientMode }: DashboardShellProps) {
   const router = useRouter();
+  const panel = useRef<HTMLElement>(null);
+  const messageTimer = useRef<number | undefined>(undefined);
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [business, setBusiness] = useState(initialData.business);
   const [services, setServices] = useState(initialData.services);
@@ -117,10 +119,23 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
     setCards(data.cards);
   }
 
+  function openTab(tab: Tab) {
+    setActiveTab(tab);
+    // Enter the new panel after React has updated its accessible name and content.
+    requestAnimationFrame(() => {
+      const region = panel.current;
+      if (!region) return;
+      region.focus({ preventScroll: true });
+      const top = region.getBoundingClientRect().top;
+      if (top < 0 || top > window.innerHeight / 2) region.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+  }
+
   function notify(text: string) {
     setError("");
     setMessage(text);
-    window.setTimeout(() => setMessage(""), 2200);
+    window.clearTimeout(messageTimer.current);
+    messageTimer.current = window.setTimeout(() => setMessage(""), 5000);
   }
 
   return (
@@ -142,7 +157,7 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
               onChange={(event) => {
                 router.push(`/dashboard?businessId=${event.target.value}`);
               }}
-              className="focus-ring min-h-11 rounded-[8px] border border-line bg-white px-3 py-2 text-sm font-bold text-foreground"
+              className="focus-ring min-h-11 max-w-full rounded-[8px] border border-line bg-white px-3 py-2 text-sm font-bold text-foreground"
               aria-label="בחירת עסק לעריכה"
             >
               {initialData.businesses.map((item) => (
@@ -158,7 +173,7 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
               className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-primary px-4 py-2 text-sm font-bold text-white"
             >
               <Eye size={17} aria-hidden="true" />
-              תצוגה מקדימה
+              תצוגה מקדימה<span className="sr-only"> בחלון חדש</span>
             </a>
           </div>
         </div>
@@ -166,15 +181,17 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
 
       <div className="container-shell grid gap-6 py-6 lg:grid-cols-[240px_1fr]">
         <aside className="h-fit rounded-[8px] border border-line bg-white p-2 lg:sticky lg:top-4">
-          <nav className="grid gap-1">
+          <nav aria-label="ניווט בלוח הניהול" className="grid gap-1">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               return (
                 <button
                   key={tab.id}
                   type="button"
+                  id={`dashboard-${tab.id}`}
+                  aria-controls="dashboard-panel"
                   aria-pressed={activeTab === tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => openTab(tab.id)}
                   className={`focus-ring flex min-h-11 items-center gap-3 rounded-[8px] px-3 py-2 text-right font-bold transition ${
                     activeTab === tab.id ? "bg-[#e8f3ef] text-primary" : "text-muted hover:bg-[#f4f7f5] hover:text-foreground"
                   }`}
@@ -187,9 +204,10 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
           </nav>
         </aside>
 
-        <section className="grid min-w-0 gap-5">
-          {message ? <p className="rounded-[8px] bg-emerald-50 px-4 py-3 font-bold text-emerald-800">{message}</p> : null}
-          {error ? <p className="rounded-[8px] bg-red-50 px-4 py-3 font-bold text-red-700">{error}</p> : null}
+        <section ref={panel} id="dashboard-panel" tabIndex={-1} aria-labelledby={`dashboard-${activeTab}`}
+          className="focus-ring grid min-w-0 gap-5 scroll-mt-4">
+          <p role="status" className={message ? "rounded-[8px] bg-emerald-50 px-4 py-3 font-bold text-emerald-800" : "sr-only"}>{message}</p>
+          <p role="alert" className={error ? "rounded-[8px] bg-red-50 px-4 py-3 font-bold text-red-700" : "sr-only"}>{error}</p>
 
           {activeTab === "overview" ? (
             <OverviewTab clientMode={clientMode}
@@ -389,13 +407,13 @@ function BookingsTab({
   return (
     <Panel title="ניהול הזמנות" icon={ClipboardList}>
       {business.staff?.length ? (
-        <select className="mb-4 rounded-lg border border-line bg-white p-3" aria-label="סינון לפי עובד"
+        <select className="focus-ring mb-4 max-w-full rounded-lg border border-line bg-white p-3" aria-label="סינון לפי עובד"
           value={staffId} onChange={event => setStaffId(event.target.value)}>
           <option value="">כל העובדים</option>
           {business.staff.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
         </select>
       ) : null}
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div role="group" aria-label="סינון הזמנות לפי מועד" className="mb-4 flex flex-wrap gap-2">
         {[
           ["upcoming", "קרובות"],
           ["past", "קודמות"],
@@ -404,6 +422,7 @@ function BookingsTab({
           <button
             key={value}
             type="button"
+            aria-pressed={filter === value}
             onClick={() => setFilter(value as "upcoming" | "past" | "all")}
             className={`focus-ring rounded-[8px] px-4 py-2 text-sm font-bold ${
               filter === value ? "bg-primary text-white" : "border border-line bg-white text-foreground"
@@ -414,16 +433,17 @@ function BookingsTab({
         ))}
       </div>
 
+      <p className="sr-only" role="status">מספר ההזמנות המוצגות {filteredBookings.length}</p>
       {filteredBookings.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-separate border-spacing-0 text-right">
+        <div role="region" aria-label="טבלת הזמנות, ניתן לגלול לצדדים" tabIndex={0} className="focus-ring overflow-x-auto">
+          <table aria-label="הזמנות" className="w-full min-w-[760px] border-separate border-spacing-0 text-right">
             <thead>
               <tr className="text-sm text-muted">
-                <th className="border-b border-line px-3 py-3">לקוח</th>
-                <th className="border-b border-line px-3 py-3">טלפון</th>
-                <th className="border-b border-line px-3 py-3">שירות</th>
-                <th className="border-b border-line px-3 py-3">תאריך ושעה</th>
-                <th className="border-b border-line px-3 py-3">סטטוס</th>
+                <th scope="col" className="border-b border-line px-3 py-3">לקוח</th>
+                <th scope="col" className="border-b border-line px-3 py-3">טלפון</th>
+                <th scope="col" className="border-b border-line px-3 py-3">שירות</th>
+                <th scope="col" className="border-b border-line px-3 py-3">תאריך ושעה</th>
+                <th scope="col" className="border-b border-line px-3 py-3">סטטוס</th>
               </tr>
             </thead>
             <tbody>
@@ -431,7 +451,7 @@ function BookingsTab({
                 const service = services.find((item) => item.id === booking.serviceId);
                 return (
                   <tr key={booking.id}>
-                    <td className="border-b border-line px-3 py-3 font-bold">{booking.customerName}</td>
+                    <th scope="row" className="border-b border-line px-3 py-3 font-bold">{booking.customerName}</th>
                     <td className="ltr border-b border-line px-3 py-3 text-right">{booking.customerPhone}</td>
                     <td className="border-b border-line px-3 py-3">{service?.name ?? "שירות לא נמצא"}
                       {booking.staffName && <p className="font-bold text-primary">{booking.staffName}</p>}
@@ -442,6 +462,7 @@ function BookingsTab({
                     </td>
                     <td className="border-b border-line px-3 py-3">
                       <select
+                        aria-label={`סטטוס הזמנה של ${booking.customerName}, ${booking.date} בשעה ${booking.startTime}`}
                         value={booking.status}
                         onChange={(event) => onStatusChange(booking.id, event.target.value as BookingStatus)}
                         className="focus-ring rounded-[8px] border border-line bg-white px-3 py-2 font-bold"
@@ -483,6 +504,7 @@ function ServicesTab({
   notify: (text: string) => void;
   setError: (text: string) => void;
 }) {
+  const serviceName = useRef<HTMLInputElement>(null);
   const [newService, setNewService] = useState(emptyService);
 
   async function add(event: FormEvent<HTMLFormElement>) {
@@ -521,7 +543,7 @@ function ServicesTab({
     notify("השירות נשמר");
   }
 
-  async function remove(serviceId: string) {
+  async function remove(serviceId: string, button: HTMLButtonElement) {
     const response = await fetch(`/api/admin/services/${serviceId}`, { method: "DELETE" });
     const data = (await response.json()) as { error?: string; deactivated?: boolean };
 
@@ -531,15 +553,20 @@ function ServicesTab({
     }
 
     await refreshSummary();
+    // A deleted row loses its focused button. Never interrupt a user who moved on.
+    if (!data.deactivated) requestAnimationFrame(() => {
+      if (!button.isConnected && document.activeElement === document.body) serviceName.current?.focus();
+    });
     notify(data.deactivated ? "יש הזמנות פעילות, לכן השירות כובה במקום להימחק" : "השירות נמחק");
   }
 
   return (
     <div className="grid gap-5">
       <Panel title="הוספת שירות" icon={Plus}>
-        <form onSubmit={add} className="grid gap-4 lg:grid-cols-[1fr_1fr_120px_140px_auto] lg:items-end">
+        <form aria-label="הוספת שירות" onSubmit={add} className="grid gap-4 lg:grid-cols-[1fr_1fr_120px_140px_auto] lg:items-end">
           <Field label="שם שירות">
             <input
+              ref={serviceName}
               required
               value={newService.name}
               onChange={(event) => setNewService((current) => ({ ...current, name: event.target.value }))}
@@ -585,7 +612,7 @@ function ServicesTab({
         {services.length ? (
           <div className="grid gap-3">
             {services.map((service) => (
-              <div key={service.id} className="rounded-[8px] border border-line bg-[#f4f7f5] p-4">
+              <div key={service.id} role="group" aria-label={`עריכת שירות ${service.name}`} className="rounded-[8px] border border-line bg-[#f4f7f5] p-4">
                 <div className="grid gap-3 lg:grid-cols-[1fr_1fr_110px_120px_auto] lg:items-end">
                   <Field label="שם שירות">
                     <input
@@ -617,7 +644,7 @@ function ServicesTab({
                       className="focus-ring rounded-[8px] border border-line bg-white px-3 py-3"
                     />
                   </Field>
-                  <Field label="משך">
+                  <Field label="משך בדקות">
                     <input
                       type="number"
                       value={service.durationMinutes}
@@ -632,6 +659,7 @@ function ServicesTab({
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
+                      aria-label={`שמור שירות ${service.name}`}
                       onClick={() => save(service)}
                       className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-primary px-3 py-2 text-sm font-extrabold text-white"
                     >
@@ -640,6 +668,7 @@ function ServicesTab({
                     </button>
                     <button
                       type="button"
+                      aria-label={`${service.isActive ? "כבה" : "הפעל"} שירות ${service.name}`}
                       onClick={() => save({ ...service, isActive: !service.isActive })}
                       className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-line bg-white px-3 py-2 text-sm font-extrabold"
                     >
@@ -648,7 +677,8 @@ function ServicesTab({
                     </button>
                     <button
                       type="button"
-                      onClick={() => remove(service.id)}
+                      aria-label={`מחק שירות ${service.name}`}
+                      onClick={(event) => remove(service.id, event.currentTarget)}
                       className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-red-100 bg-white px-3 py-2 text-sm font-extrabold text-red-700"
                     >
                       <Trash2 size={16} aria-hidden="true" />
@@ -737,7 +767,7 @@ function AvailabilityTab({
                 type="checkbox"
                 checked={rule.isActive}
                 onChange={(event) => updateRule(rule.dayOfWeek, { isActive: event.target.checked })}
-                className="size-5 accent-[var(--primary)]"
+                className="focus-ring size-5 accent-[var(--primary)]"
               />
               יום {dayNames[rule.dayOfWeek]}
             </label>
@@ -745,6 +775,7 @@ function AvailabilityTab({
               <input
                 type="time"
                 dir="ltr"
+                aria-label={`שעת התחלה ביום ${dayNames[rule.dayOfWeek]}`}
                 value={rule.startTime}
                 onChange={(event) => updateRule(rule.dayOfWeek, { startTime: event.target.value })}
                 className="focus-ring ltr rounded-[8px] border border-line bg-white px-3 py-3 text-right"
@@ -754,6 +785,7 @@ function AvailabilityTab({
               <input
                 type="time"
                 dir="ltr"
+                aria-label={`שעת סיום ביום ${dayNames[rule.dayOfWeek]}`}
                 value={rule.endTime}
                 onChange={(event) => updateRule(rule.dayOfWeek, { endTime: event.target.value })}
                 className="focus-ring ltr rounded-[8px] border border-line bg-white px-3 py-3 text-right"
@@ -804,7 +836,7 @@ function ProfileTab({
   return (
     <div className="grid gap-5">
       <Panel title="הגדרות פרופיל עסק" icon={Settings}>
-        <form onSubmit={save} className="grid gap-4">
+        <form aria-label="הגדרות פרופיל עסק" onSubmit={save} className="grid gap-4">
           <div className="rounded-[8px] border border-line bg-[#f4f7f5] p-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
@@ -816,7 +848,7 @@ function ProfileTab({
                   <p className="text-sm text-muted">האייקון מופיע בראש דף ההזמנות של העסק.</p>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div role="group" aria-label="אייקון העסק" className="flex flex-wrap gap-2">
                 {businessIconOptions.map((option) => (
                   <button
                     key={option.value}
@@ -825,6 +857,7 @@ function ProfileTab({
                     className={`focus-ring grid size-10 place-items-center rounded-[8px] border ${
                       business.businessIcon === option.value ? "border-primary bg-[#e8f3ef] text-primary" : "border-line bg-white text-muted"
                     }`}
+                    aria-pressed={business.businessIcon === option.value}
                     aria-label={`בחירת אייקון ${option.label}`}
                   >
                     <BusinessIcon value={option.value} className="size-5" />
@@ -844,6 +877,7 @@ function ProfileTab({
             <Field label="טלפון">
               <input
                 dir="ltr"
+                type="tel"
                 value={business.phone}
                 onChange={(event) => setBusiness({ ...business, phone: event.target.value })}
                 className="focus-ring ltr rounded-[8px] border border-line px-3 py-3 text-right"
@@ -878,6 +912,7 @@ function ProfileTab({
             <Field label="וואטסאפ">
               <input
                 dir="ltr"
+                type="tel"
                 value={business.whatsapp}
                 onChange={(event) => setBusiness({ ...business, whatsapp: event.target.value })}
                 className="focus-ring ltr rounded-[8px] border border-line px-3 py-3 text-right"
@@ -1006,7 +1041,7 @@ function LaunchPriceNotice() {
 
 function Panel({ title, icon: Icon, children }: { title: string; icon: typeof LayoutDashboard; children: React.ReactNode }) {
   return (
-    <section className="soft-card rounded-[8px] p-5">
+    <section className="soft-card min-w-0 rounded-[8px] p-5">
       <div className="mb-5 flex items-center gap-2">
         <Icon size={20} className="text-primary" aria-hidden="true" />
         <h2 className="text-xl font-extrabold">{title}</h2>
@@ -1018,7 +1053,7 @@ function Panel({ title, icon: Icon, children }: { title: string; icon: typeof La
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="grid gap-2 text-sm font-bold text-foreground">
+    <label className="grid min-w-0 gap-2 text-sm font-bold text-foreground [&>input]:min-w-0 [&>select]:min-w-0 [&>textarea]:min-w-0">
       {label}
       {children}
     </label>

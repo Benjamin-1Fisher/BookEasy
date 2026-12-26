@@ -130,7 +130,7 @@ export default async function Home() {
               <BadgeDollarSign size={16} aria-hidden="true" />
               מחיר השקה החל מ־{launchPlan.priceLabel} {launchPlan.periodLabel}, נשמר ל-5 שנים
             </div>
-            <h1 className="max-w-3xl text-4xl font-extrabold leading-tight tracking-normal text-foreground sm:text-5xl">
+            <h1 tabIndex={-1} id="home-content" className="max-w-3xl text-4xl font-extrabold leading-tight tracking-normal text-foreground sm:text-5xl">
               תן ללקוחות להזמין לבד
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-muted sm:text-xl">
@@ -320,6 +320,7 @@ export default async function Home() {
         <div className="container-shell flex flex-col gap-4 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>BookEasy הוא MVP דמו חדש, דמיוני ונקי להצגה לבעלי עסקים.</p>
           <div className="flex flex-wrap gap-4 font-bold text-foreground">
+            <Link href="/accessibility">הצהרת נגישות</Link>
             <Link href="/terms">תנאי שימוש</Link>
             <Link href="/privacy">פרטיות</Link>
             <Link href="/copyright">זכויות יוצרים</Link>

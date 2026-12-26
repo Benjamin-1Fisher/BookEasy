@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Check, CheckCircle2, Clock3, MessageSquareText, UserRound } from "lucide-react";
 import { todayKey, formatDate, formatDuration, formatPrice } from "@/lib/format";
 import { providers, serviceFor, serviceQuote } from "@/lib/staff";
@@ -34,6 +34,9 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
   const [loadingSlots, setLoadingSlots] = useState(Boolean(selectedServiceId));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [invalidField, setInvalidField] = useState("");
+  const [slotError, setSlotError] = useState("");
+  const details = useRef<HTMLFormElement>(null);
   const [booking, setBooking] = useState<Booking | null>(null);
 
   const [chosenId, setChosenId] = useState("");
@@ -44,6 +47,20 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
   const needsChoice = choices.length > 1 && !staffId;
   const selectedService = base && serviceFor(base, member);
   const step = booking ? 4 : selectedSlot ? 3 : needsChoice ? 1 : 2;
+  const availableCount = slots.filter((slot) => slot.available).length;
+
+  useEffect(() => {
+    if (error && invalidField) details.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [error, invalidField]);
+
+  function feedback(name: keyof BookingForm) {
+    const invalid = Boolean(error && invalidField === name);
+    return {
+      "aria-invalid": invalid || undefined,
+      "aria-describedby": invalid ? "booking-error" : undefined,
+      onInput: () => { if (invalid) setError(""); },
+    };
+  }
 
   useEffect(() => {
     if (!selectedServiceId || !date || needsChoice) {
@@ -61,7 +78,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
         }
 
         if (data.error) {
-          setError(data.error);
+          setSlotError(data.error);
           setSlots([]);
           return;
         }
@@ -70,7 +87,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
       })
       .catch(() => {
         if (!ignore) {
-          setError("לא הצלחנו לטעון שעות פנויות כרגע");
+          setSlotError("לא הצלחנו לטעון שעות פנויות כרגע");
         }
       })
       .finally(() => {
@@ -94,6 +111,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
 
     setSubmitting(true);
     setError("");
+    setInvalidField("");
 
     const response = await fetch("/api/bookings", {
       method: "POST",
@@ -117,10 +135,15 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
       return;
     }
 
-    const data = (await response.json().catch(() => ({}))) as { booking?: Booking; error?: string };
+    const data = (await response.json().catch(() => ({}))) as {
+      booking?: Booking;
+      error?: string;
+      issues?: { path: string[] }[];
+    };
     setSubmitting(false);
 
     if (!response.ok || !data.booking) {
+      setInvalidField(data.issues?.[0]?.path[0] ?? "");
       setError(data.error ?? "לא הצלחנו לשמור את ההזמנה. נסה שוב בעוד רגע");
       return;
     }
@@ -130,7 +153,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
 
   if (!selectedService) {
     return (
-      <div className="rounded-[8px] border border-line bg-white p-6 text-center">
+      <div id="booking" tabIndex={-1} className="focus-ring rounded-[8px] border border-line bg-white p-6 text-center">
         <p className="text-lg font-extrabold">אין שירותים פעילים כרגע</p>
         <p className="mt-2 text-muted">כדאי ליצור קשר עם העסק כדי לבדוק זמינות.</p>
       </div>
@@ -138,22 +161,23 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
   }
 
   return (
-    <section className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]" id="booking">
-      <aside className="soft-card h-fit rounded-[8px] p-5">
+    <section className="focus-ring grid gap-6 lg:grid-cols-[0.95fr_1.05fr]" id="booking" tabIndex={-1} aria-labelledby="booking-title">
+      <aside className="soft-card h-fit rounded-[8px] p-5" aria-label="שלבי ההזמנה">
         <p className="text-sm font-bold text-primary">שלב {step} מתוך 4</p>
-        <h2 className="mt-2 text-2xl font-extrabold">בחירת תור</h2>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#e8f3ef]">
+        <h2 id="booking-title" className="mt-2 text-2xl font-extrabold">בחירת תור</h2>
+        <div aria-hidden="true" className="mt-4 h-2 overflow-hidden rounded-full bg-[#e8f3ef]">
           <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(step / 4) * 100}%` }} />
         </div>
-        <div className="mt-5 grid gap-2">
+        <ol className="mt-5 grid gap-2">
           {[
             ["1", choices.length > 1 ? "בחירת שירות ועובד" : "בחירת שירות", !needsChoice],
             ["2", "בחירת תאריך ושעה", Boolean(selectedSlot)],
             ["3", "פרטי לקוח", Boolean(form.customerName && form.customerPhone)],
             ["4", "אישור התור", Boolean(booking)],
           ].map(([number, label, done]) => (
-            <div key={String(label)} className="flex items-center gap-3 rounded-[8px] bg-[#f4f7f5] p-3">
+            <li key={String(label)} aria-current={Number(number) === step ? "step" : undefined} className="flex items-center gap-3 rounded-[8px] bg-[#f4f7f5] p-3">
               <span
+                aria-hidden="true"
                 className={`grid size-8 place-items-center rounded-full text-sm font-extrabold ${
                   done ? "bg-primary text-white" : "bg-white text-muted"
                 }`}
@@ -161,33 +185,36 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
                 {done ? <Check size={16} aria-hidden="true" /> : number}
               </span>
               <span className="font-bold">{label}</span>
-            </div>
+              {done && <span className="sr-only">הושלם</span>}
+            </li>
           ))}
-        </div>
+        </ol>
       </aside>
 
       <div className="grid gap-5">
         {booking ? (
           <Confirmation business={business} service={selectedService} booking={booking} />
         ) : (
-          <fieldset className="grid min-w-0 gap-5" disabled={submitting}>
+          <fieldset className="grid min-w-0 gap-5" disabled={submitting} aria-labelledby="booking-title">
             <section className="soft-card rounded-[8px] p-5">
               <div className="flex items-center gap-2">
                 <MessageSquareText size={20} className="text-primary" aria-hidden="true" />
-                <h2 className="text-xl font-extrabold">1. בוחרים שירות</h2>
+                <h2 id="booking-service" className="text-xl font-extrabold">1. בוחרים שירות</h2>
               </div>
-              <div className="mt-4 grid gap-3">
+              <div role="group" aria-labelledby="booking-service" className="mt-4 grid gap-3">
                 {activeServices.map((service) => {
                 const quote = serviceQuote(business, service);
                 return (
                   <button
                     key={service.id}
                     type="button"
+                    aria-pressed={selectedServiceId === service.id}
                     onClick={() => {
                       if (selectedServiceId === service.id) return;
                       setChosenId("");
                       setSelectedSlot(null);
                       setError("");
+                      setSlotError("");
                       setLoadingSlots(true);
                       setSelectedServiceId(service.id);
                     }}
@@ -218,13 +245,14 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
                     const offer = serviceFor(base, person);
                     return (
                       <label key={person.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3 has-checked:border-primary has-checked:bg-[#e8f3ef]">
-                        <input type="radio" name="provider" checked={staffId === person.id}
+                        <input type="radio" name="provider" className="focus-ring" checked={staffId === person.id}
                           onChange={() => {
                             setChosenId(person.id);
                             setSelectedSlot(null);
                             setSlots([]);
                             setLoadingSlots(true);
                             setError("");
+                            setSlotError("");
                           }} />
                         <strong>{person.name}</strong>
                         <span className="ms-auto text-sm">{formatDuration(offer.durationMinutes)} · {formatPrice(offer.price)}</span>
@@ -246,6 +274,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
                 תאריך
                 <input
                   type="date"
+                  aria-describedby={slotError ? "slot-error" : "slot-heading"}
                   min={todayKey()}
                   max={new Date(Date.parse(todayKey()) + 90 * 86400000).toISOString().slice(0, 10)}
                   dir="ltr"
@@ -253,6 +282,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
                   onChange={(event) => {
                     setSelectedSlot(null);
                     setError("");
+                    setSlotError("");
                     setLoadingSlots(true);
                     setDate(event.target.value);
                   }}
@@ -261,23 +291,30 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
               </label>
 
               <div className="mt-4">
-                <p className="mb-3 flex items-center gap-2 text-sm font-bold text-muted">
+                <p id="slot-heading" className="mb-3 flex items-center gap-2 text-sm font-bold text-muted">
                   <Clock3 size={16} aria-hidden="true" />
                   {date ? "שעות פנויות עבור " + formatDate(date) : "בחרו תאריך"}
                 </p>
-                {!date ? null : loadingSlots ? (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <p className="sr-only" role="status">
+                  {!date || slotError ? "" : loadingSlots ? "בודקים זמינות…" :
+                    `${formatDate(date)}. מספר השעות הפנויות לבחירה הוא ${availableCount}.`}
+                </p>
+                {slotError ? (
+                  <p id="slot-error" role="alert" className="text-sm font-bold text-red-700">{slotError}</p>
+                ) : !date ? null : loadingSlots ? (
+                  <div aria-hidden="true" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {Array.from({ length: 8 }).map((_, index) => (
                       <span key={index} className="h-11 animate-pulse rounded-[8px] bg-[#eef1ee]" />
                     ))}
                   </div>
                 ) : slots.length ? (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div role="group" aria-labelledby="slot-heading" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {slots.map((slot) => (
                       <button
                         key={`${slot.date}-${slot.startTime}`}
                         type="button"
                         disabled={!slot.available}
+                        aria-pressed={selectedSlot?.startTime === slot.startTime}
                         onClick={() => setSelectedSlot(slot)}
                         className={`focus-ring ltr min-h-11 rounded-[8px] border px-3 py-2 text-center font-extrabold transition ${
                           selectedSlot?.startTime === slot.startTime
@@ -299,16 +336,18 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
               </div>
             </section>
 
-            <form onSubmit={submitBooking} className="soft-card rounded-[8px] p-5">
+            <form ref={details} onSubmit={submitBooking} aria-labelledby="booking-details" className="soft-card rounded-[8px] p-5">
               <div className="flex items-center gap-2">
                 <UserRound size={20} className="text-primary" aria-hidden="true" />
-                <h2 className="text-xl font-extrabold">3. משאירים פרטים</h2>
+                <h2 id="booking-details" className="text-xl font-extrabold">3. משאירים פרטים</h2>
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-2 text-sm font-bold">
                   שם מלא
                   <input
                     required
+                    autoComplete="name"
+                    {...feedback("customerName")}
                     value={form.customerName}
                     onChange={(event) => setForm((current) => ({ ...current, customerName: event.target.value }))}
                     className="focus-ring rounded-[8px] border border-line bg-white px-4 py-3 text-base"
@@ -319,6 +358,9 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
                   מספר טלפון
                   <input
                     required
+                    type="tel"
+                    autoComplete="tel"
+                    {...feedback("customerPhone")}
                     dir="ltr"
                     value={form.customerPhone}
                     onChange={(event) => setForm((current) => ({ ...current, customerPhone: event.target.value }))}
@@ -330,6 +372,7 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
               <label className="mt-4 grid gap-2 text-sm font-bold">
                 הערות אופציונליות
                 <textarea
+                  {...feedback("notes")}
                   value={form.notes}
                   onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))}
                   className="focus-ring min-h-24 rounded-[8px] border border-line bg-white px-4 py-3 text-base"
@@ -337,17 +380,22 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
                 />
               </label>
 
+              <div role="status" aria-atomic="true" id="booking-summary">
               {selectedSlot ? (
                 <div className="mt-4 rounded-[8px] bg-[#e8f3ef] p-4 text-sm font-bold text-primary">
                   {selectedService.name} {member && "· " + member.name} · {formatPrice(selectedService.price)} · {formatDuration(selectedService.durationMinutes)} · {formatDate(selectedSlot.date)}, בשעה{" "}
                   <span className="ltr inline-block">{selectedSlot.startTime}</span>
                 </div>
               ) : null}
+              </div>
 
-              {error ? <p className="mt-4 rounded-[8px] bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p> : null}
+              {error ? <p id="booking-error" role="alert" className="mt-4 rounded-[8px] bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p> : null}
+              <span role="status" className="sr-only">{submitting ? "קובע תור..." : ""}</span>
 
-              <p className="my-3 text-sm text-muted">השם, הטלפון וההערות יישמרו אצל {business.name} לצורך תיאום התור. אין להזין מידע רגיש.</p>
+              <p id="booking-privacy" className="my-3 text-sm text-muted">השם, הטלפון וההערות יישמרו אצל {business.name} לצורך תיאום התור. אין להזין מידע רגיש.</p>
               <button
+                type="submit"
+                aria-describedby="booking-summary booking-privacy"
                 disabled={!selectedSlot || submitting}
                 className="focus-ring mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[8px] bg-primary px-5 py-3 font-extrabold text-white transition hover:bg-primary-strong disabled:opacity-60 sm:w-auto"
               >
@@ -364,12 +412,14 @@ export function BookingFlow({ business, services }: BookingFlowProps) {
 }
 
 function Confirmation({ business, service, booking }: { business: Business; service: Service; booking: Booking }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, []);
   return (
     <section className="soft-card rounded-[8px] p-6 text-center">
       <div className="mx-auto grid size-14 place-items-center rounded-full bg-[#e8f3ef] text-primary">
         <CheckCircle2 size={28} aria-hidden="true" />
       </div>
-      <h2 className="mt-5 text-3xl font-extrabold">התור נקבע בהצלחה</h2>
+      <h2 ref={heading} tabIndex={-1} className="focus-ring mt-5 text-3xl font-extrabold">התור נקבע בהצלחה</h2>
       <p className="mx-auto mt-3 max-w-lg leading-8 text-muted">
         לשינויים ולבירורים אפשר להתקשר ל־{business.phone}.
       </p>

@@ -5,6 +5,9 @@ import "@fontsource/heebo/600.css";
 import "@fontsource/heebo/700.css";
 import "@fontsource/heebo/800.css";
 import "./globals.css";
+import "@/components/accessibility/menu.css";
+import "@/components/accessibility/display.css";
+import { AccessibilityMenu } from "@/components/accessibility/AccessibilityMenu";
 
 import { readStore } from "@/lib/store";
 
@@ -27,7 +30,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="he" dir="rtl" className="h-full antialiased">
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <AccessibilityMenu />
+        <div id="be-content" tabIndex={-1}>{children}</div>
+      </body>
     </html>
   );
 }

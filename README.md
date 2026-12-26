@@ -9,6 +9,18 @@
 
 הענפים מתפתחים בנפרד. הורידו את הענף המתאים או שכפלו כל אחד לתיקייה משלו. התקנת לקוח שומרת תורים ב־SQLite. רשימת ההמתנה באתר השיווקי היא הדמיה מקומית.
 
+## נגישות במסך ההזמנה ובלוח הניהול
+
+כפתור הנגישות העגול בצד שמאל פותח את ההגדרות בכל מסכי המערכת. אפשר לשנות את גודל הטקסט והתצוגה, לבחור ניגודיות כהה, בהירה, מוגברת או מונוכרום, להבליט קישורים ומיקוד, לשנות גופן וריווח ולהפחית תנועה. ההעדפות נשמרות בדפדפן וניתנות לאיפוס. הניווט במקלדת פעיל תמיד. לחיצה ראשונה על Tab מציגה קישור לדילוג לתוכן, ו־Esc סוגר את החלון ומחזיר את המיקוד לכפתור.
+
+[מסך ההזמנה](docs/screenshots/booking-mobile.png) ו[חלון הנגישות](docs/screenshots/booking-accessibility.png) בהתקנה מבודדת עם נתוני דוגמה
+
+<img src="docs/screenshots/booking-mobile.png" alt="מסך ההזמנה בטלפון עם כפתור נגישות בצד שמאל" width="265"> <img src="docs/screenshots/booking-accessibility.png" alt="חלון הנגישות הפתוח עם הגדלה, ניגודיות, ריווח, מיקוד והקראה" width="265">
+
+הקראה קולית דורשת קול עברי מקומי במכשיר. כשאין קול כזה אפשר לקרוא את הטקסט בהגדלה. בלוח הניהול נדרש סימון מפורש של הטקסט כדי למנוע הקראה אוטומטית של פרטי לקוחות.
+
+בהתקנת לקוח, עמוד `/accessibility` מציג את פרטי הקשר הציבוריים של העסק. לפני השקה יש להתאים את ההצהרה, לאמת ערוץ סיוע ולבדוק עם מקלדת וקורא מסך לפי [רשימת המסירה](deploy/CLIENT-HANDOFF.md). בדיקות הקוד אינן אישור עמידה מלאה בתקן.
+
 ## תמונות מהאתר החי
 
 צילומי מסך אמיתיים מ־26.12.2026 מתוך [אתר BookEasy שמתפרסם בראבן](https://www.raben.co.il/bookeasy/). התמונות מתעדות את האתר החי, ולא את ההרצה המקומית של מערכת הלקוחות.
@@ -31,6 +43,7 @@
 
 | תחום | קוד והוראות |
 | --- | --- |
+| נגישות | [תפריט, הקראה והגדרות תצוגה](src/components/accessibility/) · [הצהרה וסיוע](src/app/accessibility/page.tsx) · [בדיקת דפדפן](deploy/accessibility.browser.mjs) |
 | בחירת שירות וזמן והזמנת תור | [מסך ההזמנה](src/components/booking/BookingFlow.tsx) · [ממשק ההזמנות](src/app/api/bookings/) |
 | יומן, ניהול צוות ושעות פעילות | [לוח הניהול](src/components/dashboard/DashboardShell.tsx) · [ממשקי הניהול](src/app/api/admin/) |
 | נתוני העסק | [אחסון בהתקנת לקוח](src/lib/client-store.ts) · [בדיקת הנתונים](src/lib/validation.ts) |
@@ -106,7 +119,7 @@ For optional Chromium checks, make Playwright available to Node and install its 
 ```sh
 mkdir -p .next/standalone/.next/static
 cp -R .next/static/. .next/standalone/.next/static/
-CHECK_CALENDAR_BROWSER=1 node deploy/check.mjs
+CHECK_CALENDAR_BROWSER=1 CHECK_ACCESSIBILITY_BROWSER=1 node deploy/check.mjs
 ```
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Zod 4. See [asset and licensing notes](ASSETS_NOTES.md).

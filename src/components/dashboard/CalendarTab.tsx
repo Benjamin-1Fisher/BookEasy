@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, CalendarDays, RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { BusinessIcon } from "@/components/ui/BusinessIcon";
 import type { CalendarDay } from "@/lib/calendar";
 import { bookingStatusLabels, todayKey } from "@/lib/format";
@@ -74,7 +74,7 @@ function CalendarRow({ row, showStaff }: { row: Row; showStaff: boolean }) {
   if (row.kind === "free") {
     return <tr className={styles.free}>{time}<td colSpan={4}>
       <details>
-        <summary>שעה פנויה{showStaff && row.staffName && <> · <bdi>{row.staffName}</bdi></>}</summary>
+        <summary>שעה פנויה{showStaff && row.staffName && <> · <bdi>{row.staffName}</bdi></>}<span className="sr-only"> בשעה {row.startTime}</span></summary>
         {row.services.map(service => (
           <small key={service.id}>{service.name} · {service.minutes} דק׳ · {money.format(service.price)}</small>
         ))}
@@ -86,7 +86,7 @@ function CalendarRow({ row, showStaff }: { row: Row; showStaff: boolean }) {
       {time}
       <td>
         <details>
-          <summary><bdi>{row.customer}</bdi></summary>
+          <summary><bdi>{row.customer}</bdi><span className="sr-only"> בשעה {row.startTime}, {row.service}</span></summary>
           <small>{bookingStatusLabels[row.status]} · עד <bdi>{row.endTime}</bdi></small>
           <small><bdi dir="ltr">{row.phone}</bdi></small>
           {row.notes && <small>{row.notes}</small>}
@@ -114,20 +114,13 @@ export function CalendarTab({ business }: { business: Business }) {
   const total = appointments.some(r => r.price === undefined) ? "—" :
     money.format(appointments.reduce((sum, r) => sum + (r.price ?? 0), 0));
   const visible = rows.filter(r => filter === "all" || r.kind === filter);
-  const panel = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (panel.current && panel.current.getBoundingClientRect().top > window.innerHeight / 2) {
-      panel.current.scrollIntoView({ block: "start", behavior: "instant" });
-    }
-  }, []);
-
   let note = "";
   if (day && (worker?.closed ?? day.closed)) note = "אין פעילות ביום זה.";
   else if (day && selected < day.today) note = "בתאריך שעבר מוצגים תורים בלבד.";
   else if (day && selected > shift(day.today, 90)) note = "ניתן להזמין תורים עד 90 יום מראש.";
 
   return (
-    <section ref={panel} aria-labelledby="diary-heading" className={styles.diary}>
+    <section aria-labelledby="diary-heading" className={styles.diary}>
       <header>
         <span className={styles.icon}><BusinessIcon value={business.businessIcon} /></span>
         <div><small>{business.name}</small><h2 id="diary-heading">לוח המנהל</h2></div>
@@ -141,9 +134,9 @@ export function CalendarTab({ business }: { business: Business }) {
               <ArrowRight size={18} aria-hidden="true" />
             </button>
             <label>
-              <b aria-live="polite">{dayLabel.format(new Date(selected + "T12:00:00Z"))}</b>
+              <b id="calendar-date-label" aria-live="polite">{dayLabel.format(new Date(selected + "T12:00:00Z"))}</b>
               <CalendarDays size={18} aria-hidden="true" />
-              <input type="date" aria-label="תאריך היומן" min="0001-01-01" max="9999-12-31" value={selected}
+              <input type="date" aria-label="תאריך היומן" aria-describedby="calendar-date-label" min="0001-01-01" max="9999-12-31" value={selected}
                 onClick={event => event.currentTarget.showPicker?.()}
                 onKeyDown={event => {
                   if (event.key === "Enter" || event.key === " ") {
@@ -164,8 +157,17 @@ export function CalendarTab({ business }: { business: Business }) {
             </select>
           )}
         </div>
-        {error ? <p role="alert">{error}</p> : !day ? <p role="status">טוענים את היומן…</p> : <>
-          <output aria-label="סיכום היום">
+        <div role="status" aria-atomic="true" className={day || error ? "sr-only" : undefined}>
+          {error ? "" : day ? (
+            <>
+              {worker?.name ?? "כל העובדים"}. {filters[filter]}.
+              {filter !== "free" && ` מספר התורים ${appointments.length}.`}
+              {filter !== "booked" && ` מספר השעות הפנויות ${free}.`} {note}
+            </>
+          ) : "טוענים את היומן…"}
+        </div>
+        {error ? <p role="alert">{error}</p> : day && <>
+          <output aria-label="סיכום היום" aria-live="off">
             <span>תורים<b>{appointments.length}</b></span>
             <span>שעות פנויות<b>{free}</b></span>
             <span>שווי התורים<b>{total}</b></span>
@@ -176,18 +178,20 @@ export function CalendarTab({ business }: { business: Business }) {
             ))}
           </div>
           {note && <p>{note}</p>}
-          <table aria-label="יומן התורים">
-            <thead><tr>
-              <th scope="col">שעה</th><th scope="col">לקוח</th>
-              <th className={styles.wide} scope="col">שירות</th><th className={styles.wide} scope="col">משך</th>
-              <th scope="col">מחיר</th>
-            </tr></thead>
-            <tbody>
-              {visible.map(row => <CalendarRow key={row.kind === "free" ? "free:" + row.staffId + ":" + row.startTime : row.id} row={row} showStaff={!worker} />)}
-              {!visible.length && <tr><td colSpan={5}>{filter === "booked" ? "אין תורים ביום זה" : filter === "free" ? "אין שעות פנויות ביום זה" : "אין תורים או שעות פנויות להצגה"}</td></tr>}
-            </tbody>
-          </table>
-          <small>השעות לפי שעון ישראל. כל שעת התחלה פנויה נספרת פעם אחת לכל עובד. לחצו על שם הלקוח או על שעה פנויה לפרטים.</small>
+          <div className={styles.tableArea} tabIndex={0} role="region" aria-label="שעות ופרטי תורים, ניתן לגלול לצדדים">
+            <table aria-label="יומן התורים" aria-describedby="calendar-help">
+              <thead><tr>
+                <th scope="col">שעה</th><th scope="col">לקוח</th>
+                <th className={styles.wide} scope="col">שירות</th><th className={styles.wide} scope="col">משך</th>
+                <th scope="col">מחיר</th>
+              </tr></thead>
+              <tbody>
+                {visible.map(row => <CalendarRow key={row.kind === "free" ? "free:" + row.staffId + ":" + row.startTime : row.id} row={row} showStaff={!worker} />)}
+                {!visible.length && <tr><td colSpan={5}>{filter === "booked" ? "אין תורים ביום זה" : filter === "free" ? "אין שעות פנויות ביום זה" : "אין תורים או שעות פנויות להצגה"}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <small id="calendar-help">השעות לפי שעון ישראל. כל שעת התחלה פנויה נספרת פעם אחת לכל עובד. לחצו על שם הלקוח או על שעה פנויה לפרטים.</small>
         </>}
       </div>
     </section>

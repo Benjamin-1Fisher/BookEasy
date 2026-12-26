@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { MessageCircle, Send } from "lucide-react";
 
 type FormState = "idle" | "submitting" | "success" | "error";
@@ -17,22 +17,38 @@ export function DemoRequestForm() {
   const [values, setValues] = useState(initialValues);
   const [state, setState] = useState<FormState>("idle");
   const [error, setError] = useState("");
+  const [invalidField, setInvalidField] = useState("");
+  const form = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (error && invalidField) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [error, invalidField]);
+
+  function feedback(name: keyof typeof initialValues) {
+    const invalid = Boolean(error && invalidField === name);
+    return {
+      "aria-invalid": invalid || undefined,
+      "aria-describedby": invalid ? "demo-form-error" : undefined,
+      onInput: () => { if (invalid) setError(""); },
+    };
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setState("submitting");
     setError("");
+    setInvalidField("");
 
     const response = await fetch("/api/demo-requests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
-    });
+    }).catch(() => null);
 
-    const data = (await response.json()) as { error?: string };
-
-    if (!response.ok) {
-      setError(data.error ?? "לא הצלחנו לשלוח את הבקשה כרגע. נסה שוב בעוד רגע");
+    const data = await response?.json().catch(() => null) as {error?: string; issues?: {path: string[]}[]} | null | undefined;
+    if (!response?.ok || !data) {
+      setInvalidField(data?.issues?.[0]?.path[0] ?? "");
+      setError(data?.error ?? "לא הצלחנו לשלוח את הבקשה כרגע. נסה שוב בעוד רגע");
       setState("error");
       return;
     }
@@ -42,10 +58,10 @@ export function DemoRequestForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="soft-card rounded-[8px] p-5 sm:p-7" id="demo-form">
+    <form ref={form} onSubmit={handleSubmit} aria-labelledby="demo-form-title" className="soft-card rounded-[8px] p-5 sm:p-7" id="demo-form">
       <div className="mb-6">
         <p className="text-sm font-semibold text-primary">בקשת דמו</p>
-        <h2 className="mt-2 text-2xl font-bold tracking-normal text-foreground sm:text-3xl">
+        <h2 id="demo-form-title" className="mt-2 text-2xl font-bold tracking-normal text-foreground sm:text-3xl">
           רוצה לראות איך BookEasy נראה לעסק שלך?
         </h2>
         <p className="mt-3 text-base leading-7 text-muted">
@@ -58,6 +74,8 @@ export function DemoRequestForm() {
           שם בעל העסק
           <input
             required
+            autoComplete="name"
+            {...feedback("ownerName")}
             value={values.ownerName}
             onChange={(event) => setValues((current) => ({ ...current, ownerName: event.target.value }))}
             className="focus-ring rounded-[8px] border border-line bg-white px-4 py-3 text-base"
@@ -69,6 +87,7 @@ export function DemoRequestForm() {
           סוג העסק
           <input
             required
+            {...feedback("businessType")}
             value={values.businessType}
             onChange={(event) => setValues((current) => ({ ...current, businessType: event.target.value }))}
             className="focus-ring rounded-[8px] border border-line bg-white px-4 py-3 text-base"
@@ -80,6 +99,9 @@ export function DemoRequestForm() {
           טלפון / וואטסאפ
           <input
             required
+            type="tel"
+            autoComplete="tel"
+            {...feedback("phone")}
             dir="ltr"
             value={values.phone}
             onChange={(event) => setValues((current) => ({ ...current, phone: event.target.value }))}
@@ -91,6 +113,8 @@ export function DemoRequestForm() {
         <label className="grid gap-2 text-sm font-semibold text-foreground">
           קישור לאינסטגרם או לעסק
           <input
+            inputMode="url"
+            {...feedback("businessLink")}
             dir="ltr"
             value={values.businessLink}
             onChange={(event) => setValues((current) => ({ ...current, businessLink: event.target.value }))}
@@ -103,6 +127,7 @@ export function DemoRequestForm() {
       <label className="mt-4 grid gap-2 text-sm font-semibold text-foreground">
         הודעה חופשית
         <textarea
+          {...feedback("message")}
           value={values.message}
           onChange={(event) => setValues((current) => ({ ...current, message: event.target.value }))}
           className="focus-ring min-h-28 rounded-[8px] border border-line bg-white px-4 py-3 text-base"
@@ -110,15 +135,19 @@ export function DemoRequestForm() {
         />
       </label>
 
-      {error ? <p className="mt-4 rounded-[8px] bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p> : null}
-      {state === "success" ? (
-        <p className="mt-4 rounded-[8px] bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-          הבקשה נשלחה. נחזור אליך עם דמו מסודר לעסק.
-        </p>
-      ) : null}
+      {error ? <p id="demo-form-error" role="alert" className="mt-4 rounded-[8px] bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p> : null}
+      <div role="status">
+        {state === "submitting" && <span className="sr-only">שולח בקשה...</span>}
+        {state === "success" && (
+          <p className="mt-4 rounded-[8px] bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+            הבקשה נשלחה. נחזור אליך עם דמו מסודר לעסק.
+          </p>
+        )}
+      </div>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <button
+          type="submit"
           disabled={state === "submitting"}
           className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-[8px] bg-primary px-5 py-3 font-bold text-white transition hover:bg-[#0b5f5a] disabled:opacity-60"
         >
@@ -133,6 +162,7 @@ export function DemoRequestForm() {
         >
           <MessageCircle size={18} aria-hidden="true" />
           דברו איתנו בוואטסאפ
+          <span className="sr-only"> (נפתח בכרטיסייה חדשה)</span>
         </a>
       </div>
     </form>

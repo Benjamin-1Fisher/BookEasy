@@ -40,10 +40,10 @@ export default async function BusinessBookingPage({ params }: { params: Promise<
               </div>
               <p className="mt-4 max-w-2xl text-lg leading-8 text-white/82">{business.description}</p>
               <div className="mt-6 flex flex-wrap gap-3 text-sm font-bold text-white/85">
-                <span className="inline-flex items-center gap-2 rounded-full bg-white/12 px-4 py-2">
+                <a href={`tel:${business.phone.replace(/[^+0-9]/g, "")}`} className="inline-flex items-center gap-2 rounded-full bg-white/12 px-4 py-2 underline">
                   <Phone size={16} aria-hidden="true" />
                   <span className="ltr">{business.phone}</span>
-                </span>
+                </a>
                 <span className="inline-flex items-center gap-2 rounded-full bg-white/12 px-4 py-2">
                   <MapPin size={16} aria-hidden="true" />
                   {business.address}
@@ -83,7 +83,12 @@ export default async function BusinessBookingPage({ params }: { params: Promise<
         <BookingFlow business={business} services={services} />
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/94 p-3 shadow-2xl backdrop-blur md:hidden">
+      <footer className="container-shell py-6 text-center">
+        <Link href="/accessibility" target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline">
+          הצהרת נגישות<span className="sr-only">, נפתחת בלשונית חדשה</span>
+        </Link>
+      </footer>
+      <div className="booking-shortcut fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/94 p-3 shadow-2xl backdrop-blur md:hidden">
         <a href="#booking" className="focus-ring flex min-h-12 items-center justify-center rounded-[8px] bg-primary font-extrabold text-white">
           קביעת תור
         </a>
