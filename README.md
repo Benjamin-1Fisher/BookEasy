@@ -1,0 +1,67 @@
+# BookEasy Website · האתר השיווקי וההדגמות
+
+זהו קוד האתר שבו מציגים את BookEasy ללקוחות, משווים מסלולים ומתנסים בהזמנת תור. כל התמונות, הגופנים וקובצי ההדגמה נמצאים בתיקייה `dist`. אפשר להריץ את האתר לבדו בשרת קבצים סטטיים.
+
+**להתקנת מערכת אצל לקוח** עברו ל[קוד מערכת התורים ולוח הניהול](https://github.com/Benjamin-1Fisher/BookEasy/tree/main). הדגמות האתר שומרות נתוני בדיקה בדפדפן בלבד.
+
+![השוואת מסלולי BookEasy](docs/screenshots/bookeasy-plans.jpg)
+
+[פתיח במחשב](docs/screenshots/bookeasy-home.jpg) · [פתיח בנייד](docs/screenshots/bookeasy-home-mobile.jpg) · [Premium בנייד](docs/screenshots/bookeasy-premium-mobile.jpg) · [בחירת מועד](docs/screenshots/bookeasy-week.png) · [רשימת המתנה](docs/screenshots/bookeasy-waitlist.png)
+
+## הפעלה מקומית
+
+מתוך תיקיית הפרויקט הריצו עם Python 3 את הפקודה הבאה.
+
+```sh
+python3 preview.py
+```
+
+פתחו [את עמוד הבית](http://127.0.0.1:4388/) או [את המסלולים](http://127.0.0.1:4388/bookeasy/#plans). השרת המקומי מעביר את טופס ההצטרפות למצב בדיקה וחוסם שליחה אמיתית. השתמשו בפרטים פיקטיביים.
+
+| מסך | נתיב | תפקיד |
+| --- | --- | --- |
+| אתר BookEasy | `/bookeasy/` | בחירת שעה לדוגמה, מחירון, מחשבון עובדים ושאלות נפוצות |
+| Basic | `/b/basic/` | דף קביעת תור בצבעי העסק |
+| Plus | `/b/plus/` | דף נחיתה עם גלריה וחלון הזמנה |
+| Premium | `/b/premium/` | אתר עם עמודי שירותים, גלריה ואודות |
+| טופס הצטרפות | `/bookeasy/join/` | בקשת הצטרפות או הצעת מחיר לפי מסלול ומספר עובדים |
+| הדגמות נוספות | `/bookeasy/wash/`, `/assets/projects/bookeasy/demo/` | שטיפת רכב ומספרה |
+
+לאחר בחירת שירות מופיע שבוע של שעות פנויות. בימי שני וחמישי אפשר להצטרף לרשימת המתנה ולדמות ביטול. הפעולה נשארת בהדגמה. ניתן לבדוק את לוח הניהול לדוגמה בהוספת `?manage=1` לכתובת אחת משלוש ההדגמות הראשיות.
+
+## מפת הקוד
+
+| מה עורכים | מיקום |
+| --- | --- |
+| עמוד הבית, צבעי המסלולים וההנפשות | [index.html](dist/bookeasy/index.html), [plans.css](dist/bookeasy/plans.css), [catalog-motion.css](dist/bookeasy/catalog-motion.css) |
+| תפריט, מחשבון ומספר עובדים | [catalog.js](dist/bookeasy/catalog.js), [team.js](dist/bookeasy/team.js) |
+| טופס הצטרפות ותצוגה מקדימה | [join](dist/bookeasy/join/), [contact.js](dist/bookeasy/contact.js) |
+| נקודות כניסה להזמנה | [דפי הדגמה](dist/b/) |
+| זמינות שבועית, רשימת המתנה והדרכה | [week.js](dist/bookeasy/sandbox/week.js), [demo.js](dist/bookeasy/sandbox/demo.js) |
+| גלילה ותנועה מופחתת | [entrances.js](dist/bookeasy/entrances.js), [motion.css](dist/bookeasy/motion.css), [sandbox](dist/bookeasy/sandbox/) |
+
+## פרסום עצמאי
+
+הגישו את `dist` משורש הדומיין עם תמיכה ב־`index.html` בתיקיות. אין צורך בשרת אפליקציה, במסד נתונים או בתיקיית אתר נוספת. הכתובת הראשית מעבירה ל־`/bookeasy/` ושומרת פרמטרים ועוגנים.
+
+- בתיקיית הפרסום טופס ההצטרפות משתמש ביעד Formspree המקורי. לפני מעבר לדומיין חדש בדקו את יעד הפניות, קישורי הפרטיות והנגישות, כתובות השיתוף וכתובות ה־canonical. קישורי הסטודיו מפנים לעמודים חיצוניים. סקריפטי המדידה של אתר הסטודיו אינם נטענים בעותק העצמאי.
+- שמרו את קובצי הרישיון והקרדיטים של הגופנים, התמונות, המודלים והספריות. תמונת המספרה בפתיח נוצרה להמחשה.
+- שינוי בקוד כאן אינו מפעיל פריסה של אתר אחר. אם מעדכנים עותק שמתארח בתוך אתר אחר יש לסנכרן את השינויים בנפרד.
+
+## בדיקות
+
+```sh
+python3 tests/standalone.py
+```
+
+כשהשרת המקומי פועל אפשר להריץ גם את בדיקות הדפדפן ב־Playwright CLI.
+
+```sh
+playwright-cli open http://127.0.0.1:4388/ --browser chrome
+playwright-cli run-code --filename=tests/standalone.browser.js
+playwright-cli run-code --filename=tests/bookeasy-home.browser.js
+playwright-cli run-code --filename=tests/bookeasy-demo-guide.browser.js
+playwright-cli run-code --filename=tests/bookeasy-motion.browser.js
+playwright-cli run-code --filename=tests/bookeasy-plus-hero.browser.js
+playwright-cli run-code --filename=tests/bookeasy-scroll.browser.js
+```
