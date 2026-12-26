@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { CalendarTab } from "./CalendarTab";
 import { StaffTab } from "./StaffTab";
 import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
@@ -49,10 +50,11 @@ type DashboardShellProps = {
   initialData: DashboardInitialData;
 };
 
-type Tab = "staff" | "overview" | "bookings" | "services" | "availability" | "profile";
+type Tab = "calendar" | "staff" | "overview" | "bookings" | "services" | "availability" | "profile";
 
 const tabs: Array<{ id: Tab; label: string; icon: typeof LayoutDashboard }> = [
   { id: "overview", label: "סקירה", icon: LayoutDashboard },
+  { id: "calendar", label: "יומן", icon: CalendarClock },
   { id: "bookings", label: "הזמנות", icon: ClipboardList },
   { id: "services", label: "שירותים", icon: Settings },
   { id: "staff", label: "צוות ויומנים", icon: Users },
@@ -171,6 +173,7 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={activeTab === tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={`focus-ring flex min-h-11 items-center gap-3 rounded-[8px] px-3 py-2 text-right font-bold transition ${
                     activeTab === tab.id ? "bg-[#e8f3ef] text-primary" : "text-muted hover:bg-[#f4f7f5] hover:text-foreground"
@@ -184,7 +187,7 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
           </nav>
         </aside>
 
-        <section className="grid gap-5">
+        <section className="grid min-w-0 gap-5">
           {message ? <p className="rounded-[8px] bg-emerald-50 px-4 py-3 font-bold text-emerald-800">{message}</p> : null}
           {error ? <p className="rounded-[8px] bg-red-50 px-4 py-3 font-bold text-red-700">{error}</p> : null}
 
@@ -199,6 +202,8 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
               bookingLink={bookingLink}
             />
           ) : null}
+
+          {activeTab === "calendar" && <CalendarTab business={business} />}
 
           {activeTab === "bookings" ? (
             <BookingsTab business={business}

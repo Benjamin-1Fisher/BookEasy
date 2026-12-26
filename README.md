@@ -35,6 +35,10 @@ The dashboard opens the barbershop by default and includes an option to switch d
 
 ## Staff calendars
 
+Open **יומן** on the dashboard to choose a date and a worker in Israel time. Expand a customer for appointment details or a free start for the treatments that fit. The diary counts each available start once per worker. These are choices, so overlapping start times do not imply separate capacity. Cancelled bookings drop out. A missing historical price is shown as a dash. Change booking status in **הזמנות**.
+
+The owner view reads the selected day from the admin API on navigation, on return to the tab and every 30 seconds while visible. The refresh button also requests a new snapshot.
+
 Use the dashboard to set each employee’s services, rates, durations and weekly hours. Customers choose a provider when multiple people offer a service. Appointments for different employees can overlap. [Setup and pricing](deploy/README.md)
 
 ## How bookings work
@@ -60,6 +64,15 @@ In demo mode the dashboard is accessible without a sign-in. Use sample names and
 npm run lint
 npm run typecheck
 npm run build
+node deploy/check.mjs
+```
+
+For optional Chromium checks, make Playwright available to Node and install its Chromium browser or set `CHROMIUM_PATH`. After building, copy the static assets as in the deployment image and run the checks with a temporary installation.
+
+```sh
+mkdir -p .next/standalone/.next/static
+cp -R .next/static/. .next/standalone/.next/static/
+CHECK_CALENDAR_BROWSER=1 node deploy/check.mjs
 ```
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Zod 4. See [asset and licensing notes](ASSETS_NOTES.md).
@@ -71,6 +84,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Zod 4. Se
 BookEasy היא מערכת דמו להזמנת תורים לעסקים קטנים. הלקוחות בוחרים שירות, תאריך ושעה, משאירים שם וטלפון ומקבלים אישור על המסך מיד עם שמירת התור. התור מופיע בלוח הניהול כמאושר.
 
 - **דף העסק** מציג שירותים, מחירים, משכי טיפול ופרטי קשר. אפשר להתנסות בדפי הדמו של [המספרה](http://localhost:3000/b/barber-demo), [סטודיו הציפורניים](http://localhost:3000/b/nails-demo) ו[הקליניקה](http://localhost:3000/b/clinic-demo).
+- **יומן** מציג את התורים והשעות הפנויות לפי יום ועובד בשעון ישראל. לחיצה על שם לקוח פותחת את פרטי התור. לחיצה על שעה פנויה מציגה את השירותים שמתאימים לה. שינוי סטטוס נשאר בלשונית ״הזמנות״.
 - **לוח הניהול** מאפשר לעבור בין עסקי הדמו, לעדכן סטטוס של תור, להוסיף ולערוך שירותים, לקבוע שעות פעילות שבועיות ולערוך את פרופיל העסק.
 - **דף הנחיתה** כולל טופס בקשת דמו שנשמר בקובץ הנתונים המקומי.
 
