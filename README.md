@@ -44,7 +44,14 @@ python3 preview.py
 | טופס הצטרפות ותצוגה מקדימה | [join](dist/bookeasy/join/), [contact.js](dist/bookeasy/contact.js) |
 | נקודות כניסה להזמנה | [דפי הדגמה](dist/b/) |
 | זמינות שבועית, רשימת המתנה והדרכה | [week.js](dist/bookeasy/sandbox/week.js), [demo.js](dist/bookeasy/sandbox/demo.js) |
+| נגישות BookEasy | [חלון התאמות](dist/bookeasy/accessibility.js) · [עיצוב ומיקוד](dist/bookeasy/accessibility.css) · [הצהרה ופנייה](dist/bookeasy/accessibility/index.html) |
 | גלילה ותנועה מופחתת | [entrances.js](dist/bookeasy/entrances.js), [motion.css](dist/bookeasy/motion.css), [sandbox](dist/bookeasy/sandbox/) |
+
+## נגישות באתר BookEasy
+
+כפתור הצד זמין בדפי האתר, בטופס ובהדגמות. הניווט במקלדת פעיל כברירת מחדל. התפריט מאפשר הגדלת טקסט ותצוגה, ניגודיות, מונוכרום, ריווח, הדגשת קישורים ומיקוד, גופן קריא והפחתת תנועה. ההקראה משתמשת בקול עברי מקומי אם הוא זמין במכשיר.
+
+[תצוגת טלפון](docs/screenshots/bookeasy-accessibility-mobile.png) · [תצוגת מחשב](docs/screenshots/bookeasy-accessibility.png) · [ניגודיות כהה](docs/screenshots/bookeasy-contrast-mobile.png) · [בדיקות והנחיות לתחזוקה](docs/bookeasy-accessibility.md)
 
 ## פרסום עצמאי
 
@@ -66,6 +73,7 @@ python3 tests/standalone.py
 playwright-cli open http://127.0.0.1:4388/ --browser chrome
 playwright-cli run-code --filename=tests/standalone.browser.js
 playwright-cli run-code --filename=tests/bookeasy-home.browser.js
+playwright-cli run-code --filename=tests/bookeasy-accessibility.browser.js
 playwright-cli run-code --filename=tests/bookeasy-demo-guide.browser.js
 playwright-cli run-code --filename=tests/bookeasy-motion.browser.js
 playwright-cli run-code --filename=tests/bookeasy-plus-hero.browser.js
