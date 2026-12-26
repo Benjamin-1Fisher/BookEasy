@@ -6,9 +6,15 @@
 
 **להתקנת מערכת אצל לקוח** עברו ל[ענף `main` של מערכת התורים ולוח הניהול](https://github.com/Benjamin-1Fisher/BookEasy/tree/main) או [הורידו את המערכת כ־ZIP](https://github.com/Benjamin-1Fisher/BookEasy/archive/refs/heads/main.zip). שני הענפים עצמאיים. ההדגמות כאן שומרות נתוני בדיקה בדפדפן בלבד.
 
-## תמונות מהאתר החי
+## גרסת BookEasy באתר RABEN
 
-צילומי מסך אמיתיים מ־26.12.2026 מתוך [אתר BookEasy שמתפרסם בראבן](https://www.raben.co.il/bookeasy/). התמונות מתעדות את האתר החי, ולא את ההרצה המקומית של מערכת הלקוחות.
+ב[גרסה שפורסמה ב־26.12.2026](https://github.com/RABEN-raz-ben/raben-website/tree/77b01d7bf9d5b7c259de97dcfde960ac5f49be3f) עודכנה [כרטיסיית BookEasy בתיק העבודות](https://www.raben.co.il/#projects-room). הצילומים של עמוד הבית ושל השוואת Basic, Plus ו־Premium מוצגים באותו גודל. [הצהרת הנגישות](https://www.raben.co.il/bookeasy/accessibility/) קיבלה כתובת קנונית ותגי שיתוף ונוספה ל[מפת האתר](https://www.raben.co.il/sitemap.xml).
+
+[צילום במחשב](docs/screenshots/bookeasy-live-card-desktop.png) · [צילום בטלפון](docs/screenshots/bookeasy-live-card-mobile.png) · [השינויים ב־GitHub](https://github.com/RABEN-raz-ben/raben-website/pull/41)
+
+<img src="docs/screenshots/bookeasy-live-card-mobile.png" width="360" alt="הכרטיסייה באתר RABEN בטלפון עם שני צילומי BookEasy מיושרים זה לצד זה">
+
+הכרטיסייה בתיק העבודות ומפת האתר שייכות ל־RABEN. בפרסום עצמאי יש להגדיר את כתובות השיתוף והכתובות הקנוניות לפי הדומיין של האתר.
 
 ![עמוד BookEasy באתר החי](docs/screenshots/bookeasy-live-home.jpg)
 
