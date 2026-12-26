@@ -21,9 +21,15 @@
 
 בהתקנת לקוח, עמוד `/accessibility` מציג את פרטי הקשר הציבוריים של העסק. לפני השקה יש להתאים את ההצהרה, לאמת ערוץ סיוע ולבדוק עם מקלדת וקורא מסך לפי [רשימת המסירה](deploy/CLIENT-HANDOFF.md). בדיקות הקוד אינן אישור עמידה מלאה בתקן.
 
-## תמונות מהאתר החי
+## גרסת BookEasy באתר RABEN
 
-צילומי מסך אמיתיים מ־26.12.2026 מתוך [אתר BookEasy שמתפרסם בראבן](https://www.raben.co.il/bookeasy/). התמונות מתעדות את האתר החי, ולא את ההרצה המקומית של מערכת הלקוחות.
+ב[גרסה שפורסמה ב־26.12.2026](https://github.com/RABEN-raz-ben/raben-website/tree/77b01d7bf9d5b7c259de97dcfde960ac5f49be3f) עודכנה [כרטיסיית BookEasy בתיק העבודות](https://www.raben.co.il/#projects-room). הצילומים של עמוד הבית ושל השוואת Basic, Plus ו־Premium מוצגים באותו גודל. [הצהרת הנגישות](https://www.raben.co.il/bookeasy/accessibility/) קיבלה כתובת קנונית ותגי שיתוף ונוספה ל[מפת האתר](https://www.raben.co.il/sitemap.xml).
+
+[צילום במחשב](docs/screenshots/bookeasy-live-card-desktop.png) · [צילום בטלפון](docs/screenshots/bookeasy-live-card-mobile.png) · [השינויים ב־GitHub](https://github.com/RABEN-raz-ben/raben-website/pull/41)
+
+<img src="docs/screenshots/bookeasy-live-card-mobile.png" width="360" alt="הכרטיסייה באתר RABEN בטלפון עם שני צילומי BookEasy מיושרים זה לצד זה">
+
+העדכון הזה מתייחס לאתר השיווקי. גרסת מערכת התורים להתקנה אצל לקוח נשארה [6330c6e](https://github.com/Benjamin-1Fisher/BookEasy/tree/6330c6e4e8310cfe46d9a2e515af8f4e7535d81b).
 
 ![עמוד BookEasy באתר החי](docs/screenshots/bookeasy-live-home.jpg)
 
