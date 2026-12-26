@@ -1,13 +1,13 @@
 # BookEasy · מערכת התורים להתאמה ולהתקנה אצל לקוח
 
-**מערכת התורים** · כאן עורכים את [מסך ההזמנה](src/components/booking/BookingFlow.tsx), את [לוח הניהול](src/components/dashboard/DashboardShell.tsx) ואת [שמירת הנתונים בהתקנות לקוח](src/lib/client-store.ts). להקמת מערכת לעסק ראו את [מדריך ההתקנה](deploy/README.md).
+**אתם בענף `main` של מערכת התורים.** כאן מתאימים את המערכת לעסק, מנהלים עובדים ושירותים ומתקינים את לוח הניהול. האתר השיווקי נמצא בענף עצמאי באותו מאגר.
 
-| הפרויקט | קוד ב־GitHub | שימוש |
+| הפרויקט | קוד ב־GitHub | הורדה נפרדת |
 | --- | --- | --- |
-| מערכת התורים | [BookEasy · main](https://github.com/Benjamin-1Fisher/BookEasy/tree/main) | התאמה לעסק, ניהול עובדים ותורים, מסד נתונים והתקנה בשרת |
-| אתר BookEasy | [BookEasy Website](https://github.com/Benjamin-1Fisher/BookEasy/tree/bookeasy-website) | הצגת מסלולים, מחשבון, טופס הצטרפות והדגמות |
+| מערכת התורים ולוח הניהול | [`main`](https://github.com/Benjamin-1Fisher/BookEasy/tree/main) | [הורדת המערכת כ־ZIP](https://github.com/Benjamin-1Fisher/BookEasy/archive/refs/heads/main.zip) |
+| אתר BookEasy, המחירון וההדגמות | [`bookeasy-website`](https://github.com/Benjamin-1Fisher/BookEasy/tree/bookeasy-website) | [הורדת האתר כ־ZIP](https://github.com/Benjamin-1Fisher/BookEasy/archive/refs/heads/bookeasy-website.zip) |
 
-כל פרויקט עומד בפני עצמו. אין למזג בין הענפים. הטופס באתר השיווקי מיועד לפניות של עסקים. בהתקנת לקוח, התורים נשמרים במסד הנתונים של העסק.
+הענפים מתפתחים בנפרד. הורידו את הענף המתאים או שכפלו כל אחד לתיקייה משלו. התקנת לקוח שומרת תורים ב־SQLite. רשימת ההמתנה באתר השיווקי היא הדמיה מקומית.
 
 ## קליטת עסק חדש
 
@@ -17,7 +17,20 @@
 
 **[מה לבקש מלקוח חדש? שאלון מוכן לוואטסאפ](docs/client-intake.md)**
 
-**[הקמת אתר ללקוח על שרת פרטי](deploy/README.md)** · [Business configuration](deploy/business.example.json)
+**[התקנה על שרת פרטי](deploy/README.md)** · [תבנית הגדרות לעסק](deploy/business.example.json)
+
+## מפת מערכת התורים
+
+| תחום | קוד והוראות |
+| --- | --- |
+| בחירת שירות וזמן והזמנת תור | [מסך ההזמנה](src/components/booking/BookingFlow.tsx) · [ממשק ההזמנות](src/app/api/bookings/) |
+| יומן, ניהול צוות ושעות פעילות | [לוח הניהול](src/components/dashboard/DashboardShell.tsx) · [ממשקי הניהול](src/app/api/admin/) |
+| נתוני העסק | [אחסון בהתקנת לקוח](src/lib/client-store.ts) · [בדיקת הנתונים](src/lib/validation.ts) |
+| התקנה ושחזור | [הוראות התקנה וגיבוי](deploy/README.md) · [בדיקת התקנה מבודדת](deploy/check.mjs) |
+
+**גיבוי הקוד וגיבוי של עסק הם שתי פעולות שונות.** גיבוי הקוד כולל את תבנית ההתקנה ונתוני ההדגמה. עבור עסק פעיל גבו את מסד הנתונים ואת ההגדרות באחסון פרטי נפרד. אין להעלות למאגר את `business.json`, קובצי `.env`, סיסמאות או הזמנות לקוחות.
+
+## הרצת הדמו של המערכת
 
 Each client installation runs one business with a private dashboard and persistent SQLite storage. The instructions below describe the local demo.
 
@@ -94,7 +107,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Zod 4. Se
 
 ## הזמנת תורים בעברית
 
-BookEasy היא מערכת דמו להזמנת תורים לעסקים קטנים. הלקוחות בוחרים שירות, תאריך ושעה, משאירים שם וטלפון ומקבלים אישור על המסך מיד עם שמירת התור. התור מופיע בלוח הניהול כמאושר.
+בדמו המקומי הלקוחות בוחרים שירות, תאריך ושעה, משאירים שם וטלפון ומקבלים אישור על המסך מיד עם שמירת התור. התור מופיע בלוח הניהול כמאושר.
 
 - **דף העסק** מציג שירותים, מחירים, משכי טיפול ופרטי קשר. אפשר להתנסות בדפי הדמו של [המספרה](http://localhost:3000/b/barber-demo), [סטודיו הציפורניים](http://localhost:3000/b/nails-demo) ו[הקליניקה](http://localhost:3000/b/clinic-demo).
 - **יומן** מציג את התורים והשעות הפנויות לפי יום ועובד בשעון ישראל. לחיצה על שם לקוח פותחת את פרטי התור. לחיצה על שעה פנויה מציגה את השירותים שמתאימים לה. שינוי סטטוס נשאר בלשונית ״הזמנות״.
