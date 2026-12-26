@@ -6,6 +6,16 @@
 
 **להתקנת מערכת אצל לקוח** עברו ל[ענף `main` של מערכת התורים ולוח הניהול](https://github.com/Benjamin-1Fisher/BookEasy/tree/main) או [הורידו את המערכת כ־ZIP](https://github.com/Benjamin-1Fisher/BookEasy/archive/refs/heads/main.zip). שני הענפים עצמאיים. ההדגמות כאן שומרות נתוני בדיקה בדפדפן בלבד.
 
+## תמונות מהאתר החי
+
+צילומי מסך אמיתיים מ־26.12.2026 מתוך [אתר BookEasy שמתפרסם בראבן](https://www.raben.co.il/bookeasy/). התמונות מתעדות את האתר החי, ולא את ההרצה המקומית של מערכת הלקוחות.
+
+![עמוד BookEasy באתר החי](docs/screenshots/bookeasy-live-home.jpg)
+
+[השוואת המסלולים באתר החי](docs/screenshots/bookeasy-live-plans.jpg) · [הדגמת Basic באתר החי](docs/screenshots/bookeasy-live-basic.jpg)
+
+## תמונות מהגרסה העצמאית וההדגמות
+
 ![השוואת מסלולי BookEasy](docs/screenshots/bookeasy-plans.jpg)
 
 [פתיח במחשב](docs/screenshots/bookeasy-home.jpg) · [פתיח בנייד](docs/screenshots/bookeasy-home-mobile.jpg) · [Premium בנייד](docs/screenshots/bookeasy-premium-mobile.jpg) · [בחירת מועד](docs/screenshots/bookeasy-week.png) · [רשימת המתנה](docs/screenshots/bookeasy-waitlist.png)
