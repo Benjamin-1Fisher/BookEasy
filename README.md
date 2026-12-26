@@ -1,10 +1,17 @@
-# BookEasy · קוד מערכת התורים ולוח הניהול
+# BookEasy · מערכת התורים להתאמה ולהתקנה אצל לקוח
 
 **מערכת התורים** · כאן עורכים את [מסך ההזמנה](src/components/booking/BookingFlow.tsx), את [לוח הניהול](src/components/dashboard/DashboardShell.tsx) ואת [שמירת הנתונים בהתקנות לקוח](src/lib/client-store.ts). להקמת מערכת לעסק ראו את [מדריך ההתקנה](deploy/README.md).
 
-**אתר והדגמות** · הקוד של [עמוד השיווק של BookEasy](https://www.raben.co.il/bookeasy/), השוואת המסלולים והדגמות Basic, Plus ו־Premium נמצא ב[מאגר אתר RABEN](https://github.com/RABEN-raz-ben/raben-website/tree/main/dist/bookeasy).
+| הפרויקט | קוד ב־GitHub | שימוש |
+| --- | --- | --- |
+| מערכת התורים | [BookEasy · main](https://github.com/Benjamin-1Fisher/BookEasy/tree/main) | התאמה לעסק, ניהול עובדים ותורים, מסד נתונים והתקנה בשרת |
+| אתר BookEasy | [BookEasy Website](https://github.com/Benjamin-1Fisher/BookEasy/tree/bookeasy-website) | הצגת מסלולים, מחשבון, טופס הצטרפות והדגמות |
+
+כל פרויקט עומד בפני עצמו. אין למזג בין הענפים. הטופס באתר השיווקי מיועד לפניות של עסקים. בהתקנת לקוח, התורים נשמרים במסד הנתונים של העסק.
 
 ## קליטת עסק חדש
+
+**[רשימת הכנה ומסירה ללקוח](deploy/CLIENT-HANDOFF.md)** · תיאום היקף העבודה, התאמות, התקנה, בדיקת גיבוי והדרכת בעל העסק. לפני השקה מסחרית יש להחליף את טיוטות הפרטיות ותנאי השימוש בנוסחים שאושרו לעסק.
 
 **[טופס דיגיטלי לשליחה ללקוח חדש](https://bookeasy-intake.workspace-559234.chatgpt.site)** · כולל שמירת טיוטה באותו דפדפן, שכפול עובדים והכנת הודעה לוואטסאפ.
 
