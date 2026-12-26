@@ -1,4 +1,10 @@
-# BookEasy
+# BookEasy · קוד מערכת התורים ולוח הניהול
+
+**מערכת התורים** · כאן עורכים את [מסך ההזמנה](src/components/booking/BookingFlow.tsx), את [לוח הניהול](src/components/dashboard/DashboardShell.tsx) ואת [שמירת הנתונים בהתקנות לקוח](src/lib/client-store.ts). להקמת מערכת לעסק ראו את [מדריך ההתקנה](deploy/README.md).
+
+**אתר והדגמות** · הקוד של [עמוד השיווק של BookEasy](https://www.raben.co.il/bookeasy/), השוואת המסלולים והדגמות Basic, Plus ו־Premium נמצא ב[מאגר אתר RABEN](https://github.com/RABEN-raz-ben/raben-website/tree/main/dist/bookeasy).
+
+## קליטת עסק חדש
 
 **[טופס דיגיטלי לשליחה ללקוח חדש](https://bookeasy-intake.workspace-559234.chatgpt.site)** · כולל שמירת טיוטה באותו דפדפן, שכפול עובדים והכנת הודעה לוואטסאפ.
 
