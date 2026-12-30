@@ -7,6 +7,7 @@ services:
       OWNER_PASSWORD: ${OWNER_PASSWORD:?Set OWNER_PASSWORD}
       CLIENT_CONFIG: /app/business.json
       CLIENT_DB: /state/client.sqlite
+      CLIENT_DEPLOYMENT_ID: ${CLIENT_DEPLOYMENT_ID:?Set CLIENT_DEPLOYMENT_ID}
     volumes:
       - state:/state
       - ./business.json:/app/business.json:ro

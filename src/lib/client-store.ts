@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { availabilityRuleSchema, businessPatchSchema, serviceSchema, staffSchema } from "./validation";
 import type { BookeasyStore } from "./types";
+import { assertDeploymentIdentity, requiredDeploymentId } from "../../deploy/identity.mjs";
 
 const profile = businessPatchSchema.omit({ businessId: true }).required();
 const config = z.object({
@@ -12,7 +13,7 @@ const config = z.object({
   hours: z.array(availabilityRuleSchema.omit({ id: true, businessId: true })).min(1),
 });
 
-function initialize(): BookeasyStore {
+function initialize(deploymentId: string): BookeasyStore {
   const input = JSON.parse(readFileSync(process.env.CLIENT_CONFIG!, "utf8").replace(/^\uFEFF/, ""));
   const { business, services, hours, staff } = config.parse(input);
   if (!hours.some(rule => rule.isActive) || new Set(hours.map(rule => rule.dayOfWeek)).size !== hours.length ||
@@ -28,6 +29,7 @@ function initialize(): BookeasyStore {
   const dates = { createdAt: now, updatedAt: now };
   const businessId = "client";
   return {
+    deploymentId,
     businesses: [{ ...business, staff, ...dates, id: businessId, timezone: "Asia/Jerusalem", isActive: true }],
     services: services.map((service, index) => ({
       ...service, ...dates, businessId, id: "service-" + index,
@@ -41,6 +43,7 @@ function initialize(): BookeasyStore {
 // A single business snapshot keeps the existing store model. Lock before reading
 // on writes so a second process always checks the latest reservations.
 export function clientStore<T>(operation: (store: BookeasyStore) => T, write: boolean): T {
+  const deploymentId = requiredDeploymentId();
   if (!process.env.CLIENT_DB) throw new Error("CLIENT_DB is required");
   const db = new DatabaseSync(process.env.CLIENT_DB);
   try {
@@ -49,11 +52,13 @@ export function clientStore<T>(operation: (store: BookeasyStore) => T, write: bo
     if (write) db.exec("BEGIN IMMEDIATE");
     let row = db.prepare("SELECT data FROM business WHERE id=1").get();
     if (!row) {
-      db.prepare("INSERT OR IGNORE INTO business VALUES (1, ?)").run(JSON.stringify(initialize()));
+      db.prepare("INSERT OR IGNORE INTO business VALUES (1, ?)").run(JSON.stringify(initialize(deploymentId)));
       row = db.prepare("SELECT data FROM business WHERE id=1").get();
     }
     const store = JSON.parse(String(row!.data)) as BookeasyStore;
+    assertDeploymentIdentity(store, deploymentId);
     const result = operation(store);
+    assertDeploymentIdentity(store, deploymentId);
     if (write) {
       db.prepare("UPDATE business SET data=? WHERE id=1").run(JSON.stringify(store));
       db.exec("COMMIT");

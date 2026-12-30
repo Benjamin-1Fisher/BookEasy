@@ -105,6 +105,7 @@ export type User = {
 };
 
 export type BookeasyStore = {
+  deploymentId?: string;
   businesses: Business[];
   services: Service[];
   availabilityRules: AvailabilityRule[];
