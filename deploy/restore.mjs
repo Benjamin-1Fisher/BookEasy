@@ -1,19 +1,30 @@
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { requiredDeploymentId, validateBackup } from "./identity.mjs";
 
+const expected = requiredDeploymentId();
 const target = process.env.CLIENT_DB;
-const temporary = target + ".restore-" + process.pid;
-writeFileSync(temporary, readFileSync(0), { mode: 0o600 });
-const db = new DatabaseSync(temporary, { readOnly: true });
-try {
-  const result = db.prepare("PRAGMA integrity_check").get();
-  const snapshot = db.prepare("SELECT data FROM business WHERE id=1").get();
-  const store = JSON.parse(snapshot.data);
-  if (result.integrity_check !== "ok" || store.businesses.length !== 1 ||
-      store.businesses[0].id !== "client" || !Array.isArray(store.bookings)) {
-    throw new Error("Invalid BookEasy backup");
+if (!target) throw new Error("CLIENT_DB is required");
+const directory = mkdtempSync(join(dirname(target), ".bookeasy-restore-"));
+const temporary = join(directory, "snapshot.sqlite");
+
+function validate(file) {
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    validateBackup(db, expected);
+  } finally {
+    db.close();
   }
-} finally {
-  db.close();
 }
-renameSync(temporary, target);
+
+try {
+  writeFileSync(temporary, readFileSync(0), { mode: 0o600, flag: "wx" });
+  validate(temporary);
+  // Existing destination data also has to belong to the configured deployment.
+  // A new server can restore a matching backup into an empty destination.
+  if (existsSync(target)) validate(target);
+  renameSync(temporary, target);
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}

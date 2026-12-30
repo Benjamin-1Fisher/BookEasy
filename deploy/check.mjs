@@ -14,6 +14,7 @@ const env = {
   ...process.env,
   CLIENT_CONFIG: resolve("deploy/business.example.json"),
   CLIENT_DB: resolve(directory, "test.sqlite"),
+  CLIENT_DEPLOYMENT_ID: randomBytes(16).toString("hex"),
   OWNER_PASSWORD: password,
   SITE_HOST: "test.example",
   HOSTNAME: "127.0.0.1",
@@ -47,6 +48,7 @@ async function stop() {
 }
 
 try {
+  execFileSync(process.execPath, ["deploy/restore-isolation.mjs"], { stdio: "inherit" });
   await start();
   for (const path of ["/dashboard", "/api/admin/summary"]) {
     assert.equal((await request(path)).status, 401);

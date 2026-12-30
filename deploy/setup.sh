@@ -14,9 +14,13 @@ fi
 if [ ! -f .env ]; then
   host=${1:?Pass the booking hostname}
   case "$host" in *[!a-z0-9.-]*) exit 1 ;; esac
-  printf 'SITE_HOST=%s\nOWNER_PASSWORD=%s\n' "$host" "$(openssl rand -hex 24)" > .env
+  printf 'SITE_HOST=%s\nOWNER_PASSWORD=%s\nCLIENT_DEPLOYMENT_ID=%s\n' "$host" "$(openssl rand -hex 24)" "$(openssl rand -hex 16)" > .env
 fi
 test "$(sed -n 's/^OWNER_PASSWORD=//p' .env | wc -c)" -ge 25
+if ! grep -Eq '^CLIENT_DEPLOYMENT_ID=[a-f0-9]{32}$' .env || [ "$(grep -c '^CLIENT_DEPLOYMENT_ID=' .env)" -ne 1 ]; then
+  echo "Missing or invalid CLIENT_DEPLOYMENT_ID; do not assign a new identity to an existing database. See deploy/README.md."
+  exit 1
+fi
 chmod 644 business.json
 docker compose up --build -d --wait
 site=$(sed -n 's/^SITE_HOST=//p' .env)
