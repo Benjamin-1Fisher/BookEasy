@@ -228,15 +228,23 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
               bookings={bookings}
               services={services}
               onStatusChange={async (id, status) => {
-                const response = await fetch(`/api/admin/bookings/${id}`, {
+                setError("");
+                const update = (confirmation?: string) => fetch(`/api/admin/bookings/${id}`, {
                   method: "PATCH",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ status }),
+                  body: JSON.stringify({ status, confirmation }),
                 });
-                const data = (await response.json()) as { error?: string };
-
+                let response = await update();
+                let data = (await response.json()) as { error?: string; confirmation?: string };
+                if (response.status === 409 && data.confirmation && data.error) {
+                  if (!window.confirm(data.error)) return;
+                  response = await update(data.confirmation);
+                  data = (await response.json()) as { error?: string; confirmation?: string };
+                }
                 if (!response.ok) {
-                  setError(data.error ?? "לא הצלחנו לעדכן סטטוס");
+                  setError(response.status === 409
+                    ? "פרטי התור השתנו. יש לנסות שוב ולאשר את האזהרה העדכנית."
+                    : data.error ?? "לא הצלחנו לעדכן סטטוס");
                   return;
                 }
 

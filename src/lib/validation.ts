@@ -49,6 +49,7 @@ export const bookingStatusSchema = z.object({
   status: z.enum(["confirmed", "cancelled", "completed"], {
     message: "סטטוס ההזמנה לא תקין",
   }),
+  confirmation: z.string().regex(/^[a-f0-9]{64}$/).optional(),
 });
 
 export const availabilityRuleSchema = z.object({
