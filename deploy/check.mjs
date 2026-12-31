@@ -204,6 +204,115 @@ try {
     const { checkAccessibility } = await import("./accessibility.browser.mjs");
     await checkAccessibility(env.PORT, password, payload.date);
   }
+  // Managers can restore historical cancellations, but only with explicit
+  // confirmation of a current scheduling exception and never across a conflict.
+  const adminHeaders = { ...headers, origin: "https://test.example", "content-type": "application/json" };
+  const changeStatus = (id, status, confirmation, requestHeaders = adminHeaders) =>
+    request("/api/admin/bookings/" + id, {
+      method: "PATCH", headers: requestHeaders, body: JSON.stringify({ status, confirmation }),
+    });
+  const getBooking = async id =>
+    (await (await request("/api/admin/bookings", { headers })).json()).bookings.find(b => b.id === id);
+  const patchService = (id, patch) => request("/api/admin/services/" + id, {
+    method: "PATCH", headers: adminHeaders, body: JSON.stringify(patch),
+  });
+  assert.equal((await changeStatus(booking.id, "confirmed")).status, 200); // unchanged, disabled employee
+  assert.deepEqual(await getBooking(booking.id), booking);
+  assert.equal((await changeStatus(booking.id, "cancelled")).status, 200);
+  const disabled = await getBooking(booking.id);
+  assert.equal((await changeStatus(booking.id, "confirmed")).status, 400);
+  assert.deepEqual(await getBooking(booking.id), disabled);
+  assert.equal((await saveTeam(2, staff)).status, 200);
+  assert.equal((await changeStatus(booking.id, "confirmed")).status, 200); // original slot free
+  assert.equal((await getBooking(booking.id)).price, 117);
+  assert.equal((await changeStatus(booking.id, "cancelled")).status, 200);
+
+  const laterTeam = [staff[0], { ...staff[1], hours: [{ ...staff[1].hours[0], startTime: "12:00", endTime: "14:00" }] }];
+  assert.equal((await saveTeam(3, laterTeam)).status, 200);
+  const historical = await getBooking(booking.id);
+  const warn = await changeStatus(booking.id, "confirmed");
+  assert.equal(warn.status, 409);
+  const warning = await warn.json();
+  assert.match(warning.error, /שעות העבודה/);
+  assert.match(warning.confirmation, /^[a-f0-9]{64}$/);
+  assert.deepEqual(await getBooking(booking.id), historical);
+  assert.equal((await book(second)).status, 400); // public cannot override
+  assert.equal((await changeStatus(booking.id, "confirmed", warning.confirmation, { origin: "https://test.example", "content-type": "application/json" })).status, 401);
+  assert.equal((await changeStatus(booking.id, "confirmed", warning.confirmation, { ...adminHeaders, origin: "https://wrong.example" })).status, 400);
+  // A changed schedule invalidates the old confirmation, even when still outside hours.
+  const shiftedTeam = [staff[0], { ...laterTeam[1], hours: [{ ...laterTeam[1].hours[0], startTime: "12:30" }] }];
+  assert.equal((await saveTeam(4, shiftedTeam)).status, 200);
+  const stale = await changeStatus(booking.id, "confirmed", warning.confirmation);
+  assert.equal(stale.status, 409);
+  const fresh = await stale.json();
+  assert.notEqual(fresh.confirmation, warning.confirmation);
+  assert.equal((await changeStatus(booking.id, "confirmed", fresh.confirmation)).status, 200);
+  const reactivated = await getBooking(booking.id);
+  assert.deepEqual({ ...reactivated, status: historical.status, updatedAt: historical.updatedAt }, historical);
+  assert.ok((await calendar()).rows.some(row => row.id === booking.id && row.kind === "booked"));
+  assert.equal((await changeStatus(booking.id, "confirmed")).status, 200);
+
+  // A valid public slot and a restore racing for it cannot both succeed.
+  assert.equal((await changeStatus(booking.id, "cancelled")).status, 200);
+  assert.equal((await saveTeam(5, staff)).status, 200);
+  const race = await Promise.all([changeStatus(booking.id, "confirmed"), book(second)]);
+  assert.equal(race.filter(response => response.ok).length, 1);
+  const winner = await race[race[0].ok ? 0 : 1].json();
+  assert.equal((await changeStatus(winner.booking.id, "cancelled")).status, 200);
+
+  // Ineligible employees and services cannot be restored with an old token.
+  const unqualified = [staff[0], { ...staff[1], services: [{ serviceId: "service-1" }] }];
+  assert.equal((await saveTeam(6, unqualified)).status, 200);
+  assert.equal((await changeStatus(booking.id, "confirmed", fresh.confirmation)).status, 400);
+  const longer = [staff[0], { ...staff[1], services: [{ ...staff[1].services[0], durationMinutes: 90 }] }];
+  assert.equal((await saveTeam(7, longer)).status, 200);
+  assert.equal((await changeStatus(booking.id, "confirmed", fresh.confirmation)).status, 400);
+  const shorter = [staff[0], { ...staff[1], services: [{ ...staff[1].services[0], durationMinutes: 30 }] }];
+  assert.equal((await saveTeam(8, shorter)).status, 200);
+  const changedDuration = await changeStatus(booking.id, "confirmed");
+  assert.equal(changedDuration.status, 409);
+  const durationWarning = await changedDuration.json();
+  assert.match(durationWarning.error, /משך השירות השתנה/);
+  assert.equal((await changeStatus(booking.id, "confirmed", durationWarning.confirmation)).status, 200);
+  assert.equal((await getBooking(booking.id)).endTime, "10:00");
+  assert.equal((await changeStatus(booking.id, "completed")).status, 200);
+  assert.equal((await patchService("service-0", { isActive: false })).status, 200);
+  assert.equal((await changeStatus(booking.id, "confirmed", durationWarning.confirmation)).status, 400);
+  assert.equal((await patchService("service-0", { isActive: true })).status, 200);
+
+  // Add only synthetic historic bookings and exceptions to the disposable test DB.
+  await stop();
+  const historyDb = new DatabaseSync(env.CLIENT_DB);
+  try {
+    const state = JSON.parse(historyDb.prepare("SELECT data FROM business WHERE id=1").get().data);
+    const base = { ...historical, status: "cancelled", staffId: "first", staffName: "Dana", serviceId: "service-1", startTime: "11:30", endTime: "12:00" };
+    state.bookings.push({ ...base, id: "closed-history" }, { ...base, id: "past-history", date: "2000-01-01" },
+      { ...base, id: "overlap-history" });
+    const removed = { ...state.services.find(s => s.id === "service-1"), id: "removed-service" };
+    state.services.push(removed);
+    state.bookings.push({ ...base, id: "removed-history", serviceId: removed.id });
+    historyDb.prepare("UPDATE business SET data=? WHERE id=1").run(JSON.stringify(state));
+  } finally { historyDb.close(); }
+  await start();
+  assert.equal((await changeStatus("past-history", "confirmed", fresh.confirmation)).status, 400);
+  assert.equal((await request("/api/admin/services/removed-service", { method: "DELETE", headers: adminHeaders })).status, 200);
+  assert.equal((await changeStatus("removed-history", "confirmed", fresh.confirmation)).status, 400);
+  const closureWarning = await changeStatus("closed-history", "confirmed");
+  assert.equal(closureWarning.status, 409);
+  const closure = await closureWarning.json();
+  assert.match(closure.error, /סומן כסגור/);
+  const otherWarning = await changeStatus("overlap-history", "confirmed", closure.confirmation);
+  assert.equal(otherWarning.status, 409); // token bound to a different booking
+  const overlapConfirmation = (await otherWarning.json()).confirmation;
+  assert.equal((await changeStatus("closed-history", "confirmed", closure.confirmation)).status, 200);
+  const blocked = await changeStatus("overlap-history", "confirmed", overlapConfirmation);
+  assert.equal(blocked.status, 400); // never duplicate, even with current warning token
+  assert.equal((await getBooking("overlap-history")).status, "cancelled");
+  assert.equal((await getBooking("past-history")).status, "cancelled");
+  assert.equal((await getBooking("removed-history")).status, "cancelled");
+  assert.equal((await getBooking("closed-history")).status, "confirmed");
+  assert.ok((await calendar()).rows.some(row => row.id === "closed-history" && row.kind === "booked"));
+  console.log("Admin reactivation checks passed: warning, stale token, authentication, eligibility, historical snapshot, collision and race");
   console.log("Client, staff and calendar checks passed");
 } finally {
   await stop();

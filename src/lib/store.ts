@@ -2,6 +2,7 @@ import { providers, publicServices, serviceFor } from "./staff";
 import { clientStore } from "./client-store";
 import { todayKey } from "./format";
 import { promises as fs } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { seedStore } from "@/lib/seed-data";
 import type {
@@ -225,34 +226,28 @@ export function createSlots(store: BookeasyStore, businessId: string, service: S
   return slots;
 }
 
+function isActiveBooking(status: BookingStatus) {
+  return status === "pending" || status === "confirmed";
+}
+
+function closedOverlaps(store: BookeasyStore, businessId: string, date: string, startTime: string, endTime: string) {
+  return store.availabilityExceptions.filter(item =>
+    item.businessId === businessId && item.date === date && item.type === "closed" &&
+    (!item.startTime || !item.endTime || rangesOverlap(startTime, endTime, item.startTime, item.endTime))
+  );
+}
+
+function hasBookingOverlap(store: BookeasyStore, businessId: string, date: string, startTime: string, endTime: string, staffId?: string, excludeId?: string) {
+  return store.bookings.some(booking =>
+    booking.id !== excludeId && booking.businessId === businessId && booking.date === date &&
+    booking.staffId === staffId && isActiveBooking(booking.status) &&
+    rangesOverlap(startTime, endTime, booking.startTime, booking.endTime)
+  );
+}
+
 export function isSlotAvailable(store: BookeasyStore, businessId: string, date: string, startTime: string, endTime: string, staffId?: string) {
-  const blocked = store.availabilityExceptions.some((item) => {
-    if (item.businessId !== businessId || item.date !== date || item.type !== "closed") {
-      return false;
-    }
-
-    if (!item.startTime || !item.endTime) {
-      return true;
-    }
-
-    return rangesOverlap(startTime, endTime, item.startTime, item.endTime);
-  });
-
-  if (blocked) {
-    return false;
-  }
-
-  return !store.bookings.some((booking) => {
-    if (booking.businessId !== businessId || booking.date !== date || booking.staffId !== staffId) {
-      return false;
-    }
-
-    if (booking.status === "cancelled" || booking.status === "completed") {
-      return false;
-    }
-
-    return rangesOverlap(startTime, endTime, booking.startTime, booking.endTime);
-  });
+  return !closedOverlaps(store, businessId, date, startTime, endTime).length &&
+    !hasBookingOverlap(store, businessId, date, startTime, endTime, staffId);
 }
 
 export async function createBooking(input: {
@@ -328,18 +323,74 @@ export async function createDemoRequest(input: Omit<DemoRequest, "id" | "status"
   });
 }
 
-export async function updateBookingStatus(id: string, status: BookingStatus) {
+// Confirmation identifies this exact reservation and the current exception; it is
+// not an authorization credential. Only the authenticated admin PATCH can use it.
+export class ReactivationWarning extends Error {
+  constructor(message: string, public readonly confirmation: string) {
+    super(message);
+    this.name = "ReactivationWarning";
+  }
+}
+
+function validateReactivation(store: BookeasyStore, booking: Booking, confirmation?: string) {
+  const business = store.businesses.find(item => item.id === booking.businessId && item.isActive);
+  const service = store.services.find(item =>
+    item.id === booking.serviceId && item.businessId === booking.businessId && item.isActive);
+  if (!business || !service) throw new Error("אי אפשר להחזיר את התור: העסק או השירות אינם פעילים. יש לבחור שירות זמין מחדש");
+  const provider = resolveProvider(business, service, booking.staffId);
+  if (!provider || provider.member?.id !== booking.staffId) {
+    throw new Error("אי אפשר להחזיר את התור: העובד המקורי אינו זמין לשירות. יש להפעיל אותו מחדש או לקבוע תור חדש");
+  }
+
+  const today = todayKey();
+  const requested = Date.parse(booking.date + "T00:00:00Z");
+  const now = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit" });
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (!Number.isFinite(requested) || new Date(requested).toISOString().slice(0, 10) !== booking.date ||
+      booking.date < today || requested > Date.parse(today) + 90 * 86400000 ||
+      !time.test(booking.startTime) || !time.test(booking.endTime) ||
+      booking.startTime >= booking.endTime || (booking.date === today && booking.startTime <= now)) {
+    throw new Error("אי אפשר להחזיר תור שעבר או שמועדו אינו תקין");
+  }
+  const reservedMinutes = minutesFromTime(booking.endTime) - minutesFromTime(booking.startTime);
+  if (reservedMinutes < provider.service.durationMinutes) {
+    throw new Error("משך השירות כיום ארוך יותר מהתור המקורי. יש לקבוע תור חדש באורך המתאים");
+  }
+  if (hasBookingOverlap(store, booking.businessId, booking.date, booking.startTime, booking.endTime, booking.staffId, booking.id)) {
+    throw new Error("השעה כבר תפוסה. אי אפשר ליצור תור כפול לאותו עובד");
+  }
+
+  const dayOfWeek = new Date(booking.date + "T12:00:00Z").getUTCDay();
+  const schedule = (provider.member?.hours ?? store.availabilityRules.filter(rule => rule.businessId === business.id))
+    .filter(rule => rule.dayOfWeek === dayOfWeek && rule.isActive);
+  const scheduled = schedule.some(rule => rule.startTime <= booking.startTime && rule.endTime >= booking.endTime &&
+    (minutesFromTime(booking.startTime) - minutesFromTime(rule.startTime)) % 30 === 0);
+  const closures = closedOverlaps(store, business.id, booking.date, booking.startTime, booking.endTime);
+  const warnings = [];
+  if (!scheduled) warnings.push("התור חורג משעות העבודה או מהשעות הפנויות המוגדרות");
+  if (closures.length) warnings.push("התור חופף לזמן שסומן כסגור");
+  if (reservedMinutes !== provider.service.durationMinutes) warnings.push("משך השירות השתנה; התור ישמור על משכו המקורי");
+  if (!warnings.length) return;
+
+  const currentConfirmation = createHash("sha256").update(JSON.stringify({
+    id: booking.id, updatedAt: booking.updatedAt, status: booking.status,
+    businessId: booking.businessId, serviceId: booking.serviceId, staffId: booking.staffId,
+    date: booking.date, startTime: booking.startTime, endTime: booking.endTime, price: booking.price,
+    schedule, closures, duration: provider.service.durationMinutes, warnings,
+  })).digest("hex");
+  if (confirmation !== currentConfirmation) {
+    throw new ReactivationWarning(warnings.join(". ") + ". האם להחזיר את התור למועד המקורי בכל זאת?", currentConfirmation);
+  }
+}
+
+export async function updateBookingStatus(id: string, status: BookingStatus, confirmation?: string) {
   return updateStore((store) => {
     const booking = store.bookings.find((item) => item.id === id);
-
-    if (!booking) {
-      throw new Error("ההזמנה לא נמצאה");
-    }
-
-    if ((status === "pending" || status === "confirmed") &&
-        !isSlotAvailable({ ...store, bookings: store.bookings.filter(other => other.id !== id) },
-          booking.businessId, booking.date, booking.startTime, booking.endTime, booking.staffId)) {
-      throw new Error("השעה כבר תפוסה");
+    if (!booking) throw new Error("ההזמנה לא נמצאה");
+    // Existing active appointments remain active even if working hours later change.
+    if (booking.status === status) return booking;
+    if (isActiveBooking(status) && !isActiveBooking(booking.status)) {
+      validateReactivation(store, booking, confirmation);
     }
     booking.status = status;
     booking.updatedAt = new Date().toISOString();
