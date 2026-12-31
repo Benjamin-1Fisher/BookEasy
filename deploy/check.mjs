@@ -89,6 +89,17 @@ try {
   const book = (data) => request("/api/bookings", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data),
   });
+  // Invalid contact data must fail at the API even with a valid, free slot.
+  for (const [field, value] of [
+    ["customerName", undefined], ["customerPhone", undefined], ["customerName", "  "],
+    ["customerName", "123"], ["customerPhone", "123"], ["customerPhone", "0000000000"],
+    ["customerPhone", "050+1234567"], ["customerPhone", "05-abcdefgh"],
+  ]) {
+    const rejected = await book({ ...payload, [field]: value });
+    assert.equal(rejected.status, 400);
+    assert.equal((await rejected.json()).issues[0].path[0], field);
+  }
+  assert.equal((await calendar()).rows.some(row => row.kind === "booked"), false);
   const attempts = await Promise.all([book(payload), book(payload)]);
   assert.deepEqual(attempts.map(r => r.status).sort(), [201, 400]);
   const success = attempts.find(response => response.status === 201);
@@ -146,7 +157,10 @@ try {
   };
   assert.equal((await slotsFor("first"))[0].available, false);
   assert.deepEqual((await slotsFor("second")).map(slot => slot.startTime), ["09:00", "09:30", "10:00"]);
-  assert.match(await (await request("/")).text(), /אצל מי תרצו לקבוע/);
+  const entry = await (await request("/")).text();
+  assert.match(entry, /1[.] פרטים אישיים/);
+  assert.match(entry, /בחירת שירות ועובד/);
+  assert.doesNotMatch(entry, /אצל מי תרצו לקבוע|type="date"/);
   assert.equal((await book(payload)).status, 400);
   assert.equal((await book({ ...payload, staffId: "first" })).status, 400);
   const second = { ...payload, staffId: "second" };

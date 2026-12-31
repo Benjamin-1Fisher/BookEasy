@@ -1,3 +1,4 @@
+import { validBookingName, validBookingPhone, nameHint, phoneHint } from "./booking-contact";
 import { z } from "zod";
 
 const phoneRegex = /^(?=(?:\D*\d){8})[0-9+\-\s()]{8,18}$/;
@@ -12,11 +13,8 @@ export const bookingSchema = z.object({
   serviceId: z.string().min(1, "צריך לבחור שירות"),
   date: z.string().regex(dateRegex, "צריך לבחור תאריך תקין"),
   startTime: z.string().regex(timeRegex, "צריך לבחור שעה תקינה"),
-  customerName: z.string().trim().min(2, "יש להזין שם מלא").max(80, "השם ארוך מדי"),
-  customerPhone: z
-    .string()
-    .trim()
-    .regex(phoneRegex, "מספר הטלפון נראה לא תקין. כדאי לבדוק שוב"),
+  customerName: z.string().trim().refine(validBookingName, nameHint),
+  customerPhone: z.string().trim().refine(validBookingPhone, phoneHint),
   notes: z.string().trim().max(300, "ההערות ארוכות מדי").optional().or(z.literal("")),
 });
 
