@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><title>BookEasy local tests</title>
+<pre id="report"></pre><iframe height="860"></iframe>
+<script type="module">
+const frame=document.querySelector('iframe'), report=document.querySelector('#report');
+const log=s=>report.textContent+=s+'\n';
+const check=(pass,what)=>{if(!pass)throw Error(what)};
+async function until(ok){for(let i=0;i<160;i++){if(ok())return;await new Promise(r=>setTimeout(r,50))}throw Error(String(ok))}
+async function run(width){
+ frame.width=width;
+ const fresh=!localStorage.getItem('bookeasy.intake.v1');
+ check(fresh,'Use an empty local test profile');
+ frame.src='/?staff=2';
+ await new Promise(r=>frame.onload=r);
+ const w=frame.contentWindow,d=w.document,q=s=>d.querySelector(s);
+ check(q('#amount').textContent==='69 ₪','staff');
+ for(const [name,v] of Object.entries({title:'בדיקה',address:'אונליין',phone:'0500000000',description:'בדיקת קליטה'}))q('[name='+name+']').value=v;
+ const canvas=d.createElement('canvas');canvas.width=canvas.height=32;
+ const ctx=canvas.getContext('2d');
+ async function pick(key,color){
+   ctx.fillStyle=color;ctx.fillRect(0,0,32,32);
+   const blob=await new Promise(r=>canvas.toBlob(r));
+   const dt=new w.DataTransfer();dt.items.add(new w.File([blob],key+'.png',{type:'image/png'}));
+   const field=q('#'+key+'Choice-file');field.files=dt.files;field.dispatchEvent(new w.Event('change',{bubbles:true}));
+   await until(()=>w.pictureStates.get(key+'Choice').file);
+ }
+ await pick('logo','blue');await pick('background','green');
+ q('#business .primary').click();
+ for(const [i,person] of [...d.querySelectorAll('#people section')].entries()){
+   person.querySelector('.name').value='Test '+i;
+   person.querySelector('.week input').click();
+   person.querySelectorAll('.service input').forEach((input,i)=>input.value=['Test','100','30'][i]);
+ }
+ q('#team .primary').click();
+ check(!q('#review').hidden&&!q('#prepare').hidden&&q('#send').hidden&&!q('#send').hasAttribute('href'),'staged');
+ q('#prepare').click();await until(()=>!q('#send').hidden);
+ const wa=new URL(q('#send').href);const summary=wa.searchParams.get('text');
+ check(wa.pathname==='/972526886132'&&summary===q('#summary').textContent&&summary.includes('69 ₪'),'summary');
+ const links=summary.match(/http[^\s]+/g);check(links.length===2,'links');
+ for(const [i,path] of links.entries()){
+    const img=await createImageBitmap(await (await fetch(path)).blob());ctx.drawImage(img,0,0);
+    const color=ctx.getImageData(0,0,1,1).data;
+    check(i?color[1]===128:color[2]===255,'wrong picture');
+ }
+ check(d.documentElement.scrollWidth<=width,'horizontal overflow');
+ q('#review [data-back]').click();q('#team [data-back]').click();
+ d.querySelectorAll('.remove-image').forEach(el=>el.click());
+ q('#business .primary').click();q('#team .primary').click();
+ check(!q('#send').hidden&&!q('#summary').textContent.includes('/images/'),'remove');
+ await w.clearIntakePictures();localStorage.removeItem('bookeasy.intake.v1');
+ log(width+' passed: upload, 2 images, WhatsApp content, pricing, removal');
+}
+try{await run(390);await run(1280);log('PASS')}catch(e){log('FAIL '+e.message)}
+</script>

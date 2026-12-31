@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>BookEasy | הקמת דף הזמנות</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><a class="skip-link" href="#main-form">דילוג לטופס</a>
+<header><div class="brand" dir="ltr"><img class="brand-mark" src="bookeasy-mark.svg" alt="">Book<span>Easy</span></div><span class="header-caption">הצטרפות ל־BookEasy Basic</span><div class="savebar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M7 19H6a5 5 0 0 1-.6-9.96 7 7 0 0 1 13.46.19A5 5 0 0 1 18 19h-1M8.7 14.7l2.5 2.5 4.5-5"/></svg><span role="status" id="saved">שמירה אוטומטית במכשיר הזה</span><button type="button" id="clear" hidden>מחיקת טיוטה</button></div><button type="button" class="access-toggle" id="access-toggle" aria-label="אפשרויות נגישות" aria-expanded="false" aria-controls="access-panel"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="4" r="2"/><path d="M4 8l8 2 8-2M12 10v6m0-1-4 6m4-6 4 6"/></svg></button></header>
+<section id="access-panel" aria-labelledby="access-title" hidden><div class="access-head"><h2 id="access-title" tabindex="-1">אפשרויות נגישות</h2><button type="button" id="access-close" aria-label="סגירת אפשרויות נגישות">סגירה</button></div><div class="access-actions"><button type="button" id="access-text" aria-pressed="false">הגדלת טקסט</button><button type="button" id="access-contrast" aria-pressed="false">ניגודיות גבוהה</button><button type="button" id="access-motion" aria-pressed="false">הפחתת תנועה</button><button type="button" id="access-reset">איפוס</button></div></section>
+<main>
+<article id="main-form" tabindex="-1">
+<nav aria-label="שלבי מילוי"><span><b>01</b>פרטי העסק</span><span><b>02</b>צוות ושירותים</span><span><b>03</b>סיכום</span></nav>
+<form id="business">
+<h1>בואו נכיר את העסק שלכם</h1>
+<p>מסלול Basic · הקמה ב־570 ₪ ומנוי החל מ־49 ₪ לחודש. מילוי הטופס אינו כרוך בחיוב.</p>
+<div class="grid">
+<label>שם העסק<input name="title" required maxlength="90" autocomplete="organization" pattern=".*\S.*" placeholder="איך קוראים לעסק?"></label>
+<label>כתובת<input name="address" required maxlength="140" placeholder="רחוב, מספר ועיר או שירות אונליין"></label>
+<label>טלפון של העסק<input type="tel" name="phone" dir="ltr" required pattern="(?=(?:\D*\d){8})[0-9 +\-\(\)]{8,18}" placeholder="050-0000000" autocomplete="tel"></label>
+<label>וואטסאפ <em>אם המספר שונה</em><input type="tel" name="whatsapp" dir="ltr" pattern="(?=(?:\D*\d){8})[0-9 +\-\(\)]{8,18}" placeholder="כמו הטלפון של העסק"></label>
+<label class="wide">כמה מילים על העסק<textarea rows="2" name="description" required maxlength="400" placeholder="מה אתם מציעים ולמי?"></textarea></label>
+<label>צבע המותג <em>רשות</em><span class="color-input"><span id="swatch" aria-hidden="true"></span><input name="color" placeholder="למשל כחול או ‎#194CDA" maxlength="50"></span></label>
+<label>שם לקישור באנגלית <em>רשות</em><input name="slug" dir="ltr" pattern="[a-zA-Z0-9\-]{3,60}" title="3 עד 60 אותיות באנגלית, ספרות או מקפים" placeholder="my-studio"></label>
+<div class="asset-choice wide">
+<div class="asset" data-key="logoChoice" data-title="לוגו" role="group" aria-label="לוגו לעסק">
+<div class="asset-label">לוגו לעסק <em>רשות</em></div>
+<input type="hidden" name="logoChoice" id="logoChoice" value="">
+<input id="logoChoice-file" type="file" hidden accept="image/png,image/jpeg,image/webp" aria-label="לוגו לעסק">
+<div class="file-row">
+<img alt="תצוגה מקדימה של לוגו" hidden>
+<button type="button" class="pick" aria-describedby="assets-help logoChoice-status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span class="pick-label">העלאת לוגו</span></button>
+<button type="button" class="remove-image" aria-label="הסרת לוגו" hidden>הסרה</button>
+<span class="alternative"><select aria-label="אפשרויות נוספות עבור לוגו לעסק" title="אפשרויות נוספות"><option value="">בחירה</option><option value="אצרף בוואטסאפ">אצרף בוואטסאפ</option><option value="אין לוגו">אין לי לוגו</option></select></span>
+</div>
+<bdi class="filename" dir="auto" hidden></bdi>
+<small class="asset-status" id="logoChoice-status" role="status"></small>
+</div><div class="asset" data-key="backgroundChoice" data-title="תמונת רקע" role="group" aria-label="תמונת רקע">
+<div class="asset-label">תמונת רקע <em>רשות</em></div>
+<input type="hidden" name="backgroundChoice" id="backgroundChoice" value="">
+<input id="backgroundChoice-file" type="file" hidden accept="image/png,image/jpeg,image/webp" aria-label="תמונת רקע">
+<div class="file-row">
+<img alt="תצוגה מקדימה של תמונת רקע" hidden>
+<button type="button" class="pick" aria-describedby="assets-help backgroundChoice-status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span class="pick-label">העלאת תמונת רקע</span></button>
+<button type="button" class="remove-image" aria-label="הסרת תמונת רקע" hidden>הסרה</button>
+<span class="alternative"><select aria-label="אפשרויות נוספות עבור תמונת רקע" title="אפשרויות נוספות"><option value="">בחירה</option><option value="אצרף בוואטסאפ">אצרף בוואטסאפ</option><option value="אין תמונה מועדפת">אין לי תמונה מועדפת</option></select></span>
+</div>
+<bdi class="filename" dir="auto" hidden></bdi>
+<small class="asset-status" id="backgroundChoice-status" role="status"></small>
+</div>
+<small id="assets-help">JPG, PNG או WebP עד 10 מ״ב לתמונה. התמונות יישמרו בטיוטה במכשיר. בשלב הסיכום תוכלו להעלות אותן ולקבל קישורים.</small></div>
+</div>
+<footer><small>אפשר לחזור ולערוך בכל שלב</small><button class="primary">המשך לצוות ולשירותים</button></footer>
+</form>
+<form id="team" hidden>
+<h1>מי מקבל תורים ומתי?</h1><p>הוסיפו את מי שמקבל לקוחות, כולל אתכם. אפשר לשכפל שעות ושירותים לעובד נוסף.</p>
+<div id="people"></div>
+<button type="button" id="show-day" hidden></button>
+<button type="button" id="add">+ הוספת עובד</button>
+<footer><button type="button" data-back="0">חזרה</button><button class="primary">בדיקת הפרטים</button></footer>
+</form>
+<div id="review" hidden>
+<h1>הפרטים להקמת היומן שלכם</h1>
+<p>בדקו שהכול נכון לפני פתיחת ההודעה בוואטסאפ ל־<bdi dir="ltr">052-688-6132</bdi>. כדי לסיים, לחצו על שליחה בתוך וואטסאפ.</p>
+<section id="review-files" hidden><h2>תמונות העסק</h2>
+<div id="files-list"></div><p id="file-info" role="status"></p>
+</section>
+<pre id="summary"></pre>
+<div id="long" hidden>ההודעה ארוכה. העתיקו אותה ופתחו את וואטסאפ כדי להדביק אותה בשיחה.</div>
+<footer><button type="button" data-back="1">עריכה</button><button class="primary" id="prepare" type="button" hidden>העלאת תמונות והכנת קישורים</button><button id="copy">העתקה</button><a id="send" hidden class="primary" rel="noreferrer" target="_blank">פתיחה בוואטסאפ</a></footer>
+</div>
+<div id="problem" role="status"></div>
+</article>
+<div class="showcase">
+<svg class="dial" aria-hidden="true" viewBox="0 0 600 600" fill="none" stroke="currentColor">
+<circle cx="300" cy="300" r="276" opacity=".28"/><circle cx="300" cy="300" r="234" opacity=".18"/>
+<g id="dial-ticks"><path transform="rotate(0 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(6 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(12 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(18 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(24 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(30 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(36 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(42 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(48 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(54 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(60 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(66 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(72 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(78 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(84 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(90 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(96 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(102 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(108 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(114 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(120 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(126 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(132 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(138 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(144 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(150 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(156 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(162 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(168 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(174 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(180 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(186 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(192 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(198 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(204 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(210 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(216 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(222 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(228 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(234 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(240 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(246 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(252 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(258 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(264 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(270 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(276 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(282 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(288 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(294 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(300 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(306 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(312 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(318 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(324 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(330 300 300)" d="M300 35v22" stroke-width="2.5"/><path transform="rotate(336 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(342 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(348 300 300)" d="M300 35v9" stroke-width="1"/><path transform="rotate(354 300 300)" d="M300 35v9" stroke-width="1"/></g>
+<path d="M204 233 300 300 410 111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/>
+</svg>
+<div class="showcase-inner">
+<div class="pitch">
+<h2 id="outcome" aria-live="polite" aria-atomic="true"><strong id="lead">כמה שווה</strong> <span id="accent">יום עבודה מלא?</span></h2>
+<p id="tip"></p>
+</div>
+<details id="preview" hidden><summary><span id="expand-text"></span><span id="mobile-value" dir="rtl"></span><i aria-hidden="true"></i></summary>
+<section class="diary" aria-labelledby="diary-heading">
+<div class="diary-top">
+<div class="identity-name"><p><bdi id="diary-business"></bdi></p><h2 id="diary-heading"></h2></div>
+<div class="work-day"><select id="diary-day" aria-label="יום ביומן"></select><bdi id="hours" dir="ltr"></bdi></div>
+</div>
+<div class="choices">
+<label id="worker-field" hidden>עובד<select id="diary-worker"></select></label>
+<label id="choose-service" hidden>שירות<select id="diary-service"></select></label>
+</div>
+<div id="diary-results" role="region" tabindex="0" aria-label="זמנים אפשריים לפי שעות העבודה"></div>
+<p id="explain"></p>
+</section>
+<button type="button" id="back-team" hidden>חזרה למילוי השעות והשירותים</button>
+</details>
+<aside class="calculator" aria-label="מחשבון מחיר המנוי">
+<div class="calc-head"><h2>מנוי חודשי</h2><span id="worker-count"></span><div role="status" aria-live="polite" aria-atomic="true"><span class="sr">סה״כ לחודש </span><bdi id="amount"></bdi></div></div>
+<ul id="receipt-lines" tabindex="0" aria-label="פירוט העובדים"></ul></aside>
+</div></div>
+</main>
+<script src="form.js"></script>
+<script src="upload.js" defer></script>
+<script src="assets.js" defer></script>
+<script src="diary.js" defer></script>
+<script src="accessibility.js" defer></script>
+</body></html>
+
