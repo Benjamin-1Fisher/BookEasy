@@ -22,10 +22,11 @@ async preview => {
       const booking = page.locator('#booking');
       const service = booking.locator('[data-service] button');
       const calendar = booking.locator('[data-date]');
+      const staff = booking.locator('[data-staff] button');
+      const checkStaff = () => checkStep('בחרו ספר', booking.locator('[data-staff] h2'));
       const days = calendar.locator('[data-week] [data-day]');
       const next = calendar.locator('[data-next-week]'), prev = calendar.locator('[data-prev-week]');
       const slot = days.locator('[data-slot]:enabled').first();
-      const name = booking.locator('form input').first(), phone = booking.locator('input[type=tel]');
       const confirm = booking.getByRole('button', {name:'אישור הזמנה'});
       const status = booking.locator('.demo-guide[role=status]');
 
@@ -33,6 +34,9 @@ async preview => {
         if (path !== 'basic') await page.getByRole('button',{name:'קביעת תור',exact:true}).first().click();
         await booking.waitFor();
         await page.evaluate(() => document.fonts.ready);
+        await service.first().waitFor();
+        assert.equal(await booking.locator('input, textarea, .be-continue').count(), 0);
+        assert.equal(await booking.locator('[data-service] .be-demo-note').textContent(), 'בדמו מדלגים על מילוי פרטים. במערכת האמיתית צריך להזין קודם שם וטלפון.');
       }
       async function checkStep(hint, focus) {
         await status.getByText(hint, {exact:true}).waitFor();
@@ -55,17 +59,23 @@ async preview => {
         }), path + ' ' + hint);
       }
       const checkCalendar = () => checkStep('בחרו יום ושעה', calendar.locator('h2[tabindex="-1"]'));
-      const checkDetails = () => checkStep('מלאו פרטים לדוגמה', booking.locator('form h2'));
+      const checkDetails = () => checkStep('בדקו ואשרו הזמנה', booking.locator('[data-review]'));
       async function checkCleared() {
         assert.ok(await confirm.isDisabled());
         assert.equal(await booking.locator('[data-review]').count(), 0);
-        assert.ok(await name.isEditable() && await phone.isEditable());
+        assert.ok(await service.first().isVisible());
       }
 
       await page.goto(origin+'/b/'+path+'/');
       await openBooking();
       await checkStep('בחרו שירות');
-      await service.first().press('Enter'); // Includes choosing the preselected haircut.
+      for (const price of await service.locator('.text-left p').all()) {
+        assert(await price.evaluate(p => p.offsetHeight <= parseFloat(getComputedStyle(p).lineHeight) + 1), path + ' price or duration wrapped');
+      }
+      await service.first().press('Enter');
+      await checkStaff();
+      assert.equal(await staff.count(), 2);
+      await staff.first().press('Enter');
       await checkCalendar();
       assert.ok(await prev.isDisabled());
       await slot.waitFor();
@@ -106,6 +116,8 @@ async preview => {
       // A service change discards the old slot. Book an ordinary slot and verify
       // that the same hour cannot be reserved twice in this tab.
       await service.last().click();
+      await checkStaff();
+      await staff.first().click();
       await checkCalendar();
       await checkCleared();
       if (await prev.isDisabled()) await next.click();
@@ -114,20 +126,11 @@ async preview => {
       const bookedTime = await slot.innerText();
       await slot.click();
       await checkDetails();
-      await name.fill('   ');
-      await confirm.click();
-      assert.ok(await name.evaluate(el => !el.validity.valid && el === document.activeElement));
-      await name.fill('שם לדוגמה');
-      await name.press('Enter');
-      assert.ok(await phone.evaluate(el => el === document.activeElement));
-      await phone.fill('123');
-      await phone.press('Enter');
-      assert.ok(await phone.evaluate(el => !el.validity.valid && el === document.activeElement));
-      await phone.fill('000-0000000');
-      if (width === 390) await phone.blur();
-      else await phone.press('Enter');
+      assert.ok((await booking.locator('[data-review]').innerText()).includes(bookedTime));
+      await slot.click();
       await checkStep('בדקו ואשרו הזמנה', booking.locator('[data-review]'));
       assert.ok((await booking.locator('[data-review]').innerText()).includes(bookedTime));
+      assert.match(await booking.locator('[data-review]').innerText(), /דניאל/);
       assert.equal(await booking.getByText('התור נשמר בהדגמה').count(),0);
       await page.keyboard.press('Tab');
       assert.ok(await confirm.evaluate(el => el === document.activeElement));
@@ -140,6 +143,8 @@ async preview => {
       await page.reload();
       await openBooking();
       await service.last().click();
+      await checkStaff();
+      await staff.first().click();
       await checkCalendar();
       await next.click();
       const reloadedDay = calendar.locator('[data-day="'+bookedDay+'"]');
@@ -148,6 +153,20 @@ async preview => {
       if (await more.isVisible()) await more.click();
       const remaining = await reloadedDay.locator('[data-slot]').allInnerTexts();
       assert.ok(!remaining.includes(bookedTime), path + ' reserved hour reappeared');
+      // A reservation is exclusive to the selected person, not the entire shop.
+      await staff.last().click();
+      await checkCalendar();
+      await next.click();
+      const secondDay = calendar.locator('[data-day="'+bookedDay+'"]');
+      await secondDay.waitFor();
+      if (await secondDay.locator('[data-more]').isVisible()) await secondDay.locator('[data-more]').click();
+      assert.ok((await secondDay.locator('[data-slot]:enabled').allInnerTexts()).includes(bookedTime));
+      await secondDay.locator('[data-slot]:enabled').filter({hasText:bookedTime}).click();
+      await checkDetails();
+      assert.match(await booking.locator('[data-review]').innerText(), /נועם/);
+      await staff.first().click();
+      await checkCalendar();
+      await checkCleared();
       if (path !== 'basic') await page.keyboard.press('Escape');
       await page.goto(origin+'/b/'+path+'/?manage=1');
       await page.getByRole('button',{name:'הזמנות',exact:true}).waitFor();
@@ -156,7 +175,7 @@ async preview => {
     }
 
     for (const args of [
-      ['basic',320,568], ['plus',390,844], ['premium',1440,900],
+      ['basic',320,568], ['plus',360,684], ['plus',390,844], ['premium',430,932], ['premium',1440,900],
       ['premium/about',720,1024], ['premium/gallery',412,915], ['premium/services',1024,768]
     ]) await exercise(...args);
 
@@ -184,7 +203,7 @@ async preview => {
     }
     await page.close();
     assert.deepEqual(errors,[]);
-    return '6 reduced-motion flows, RTL, weekly availability, waitlist, keyboard, validation and local reservations';
+    return '8 reduced-motion flows, RTL, weekly availability, waitlist, keyboard, validation and local reservations';
   } finally {
     await context.close();
   }
