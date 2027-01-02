@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { IncomeTab } from "./IncomeTab";
 import { CalendarTab } from "./CalendarTab";
 import { StaffTab } from "./StaffTab";
 import Link from "next/link";
@@ -50,12 +51,13 @@ type DashboardShellProps = {
   initialData: DashboardInitialData;
 };
 
-type Tab = "calendar" | "staff" | "overview" | "bookings" | "services" | "availability" | "profile";
+type Tab = "income" | "calendar" | "staff" | "overview" | "bookings" | "services" | "availability" | "profile";
 
 const tabs: Array<{ id: Tab; label: string; icon: typeof LayoutDashboard }> = [
   { id: "overview", label: "סקירה", icon: LayoutDashboard },
   { id: "calendar", label: "יומן", icon: CalendarClock },
   { id: "bookings", label: "הזמנות", icon: ClipboardList },
+  { id: "income", label: "הכנסות", icon: BadgeDollarSign },
   { id: "services", label: "שירותים", icon: Settings },
   { id: "staff", label: "צוות ויומנים", icon: Users },
   { id: "availability", label: "זמינות", icon: CalendarDays },
@@ -182,7 +184,7 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
       <div className="container-shell grid gap-6 py-6 lg:grid-cols-[240px_1fr]">
         <aside className="h-fit rounded-[8px] border border-line bg-white p-2 lg:sticky lg:top-4">
           <nav aria-label="ניווט בלוח הניהול" className="grid gap-1">
-            {tabs.map((tab) => {
+            {tabs.filter(tab => clientMode || tab.id !== "income").map((tab) => {
               const Icon = tab.icon;
               return (
                 <button
@@ -220,6 +222,8 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
               bookingLink={bookingLink}
             />
           ) : null}
+
+          {clientMode && activeTab === "income" && <IncomeTab businessId={business.id} />}
 
           {activeTab === "calendar" && <CalendarTab business={business} />}
 
