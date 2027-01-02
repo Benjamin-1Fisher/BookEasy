@@ -99,7 +99,7 @@ try {
   first.setUTCDate(first.getUTCDate() + 7 - first.getUTCDay());
   const date = first.toISOString().slice(0, 10);
   const payload = { businessId: "client", serviceId: "service-0", date, startTime: "09:00",
-    customerName: "נתוני בדיקה", customerPhone: "0000000000", paymentLog: [{action:"paid"}] };
+    customerName: "נתוני בדיקה", customerPhone: "0500000001", paymentLog: [{action:"paid"}] };
   const book = staffId => write({ ...payload, staffId }, { "content-type": "application/json" }, "/api/bookings");
   const bookings = await Promise.all(["one","two"].map(book));
   assert.deepEqual(bookings.map(r => r.status), [201, 201]);
@@ -132,7 +132,7 @@ try {
   assert.match(csv.headers.get("cache-control"), /no-store/);
   const bytes = Buffer.from(await csv.arrayBuffer());
   assert.equal(bytes.subarray(0, 3).toString("hex"), "efbbbf");
-  assert.doesNotMatch(bytes.toString(), /נתוני בדיקה|0000000000/);
+  assert.doesNotMatch(bytes.toString(), /נתוני בדיקה|0500000001/);
   const undo = { businessId: "client", bookingId: booking.id, bookingUpdatedAt: booking.updatedAt,
     revision: 1, action: "void", reason: "synthetic correction" };
   assert.equal((await write(undo)).status, 200);

@@ -1,5 +1,5 @@
 const basePrice = 49;
-const extraEmployee = 20;
+const extraEmployee = 19;
 
 export function monthlyPrice(count: number) {
   return basePrice + Math.max(0, count - 1) * extraEmployee;
