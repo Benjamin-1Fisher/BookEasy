@@ -13,19 +13,19 @@
 <meta property="og:site_name" content="RABEN">
 <meta property="og:locale" content="he_IL">
 <meta property="og:title" content="BookEasy | קביעת תורים לעסקים בקישור אחד">
-<meta property="og:description" content="BookEasy עוזרת לכם להפוך מתעניינים ללקוחות משלמים. בקישור אחד הם בוחרים שירות ושעה וקובעים תור.">
+<meta property="og:description" content="BookEasy עוזרת לכם להפוך מתעניינים ללקוחות משלמים. בקישור אחד הם בוחרים עובד, שירות ושעה וקובעים תור.">
 <meta property="og:url" content="https://www.raben.co.il/bookeasy/">
-<meta property="og:image" content="https://www.raben.co.il/assets/bookeasy-calendar.jpg">
+<meta property="og:image" content="https://www.raben.co.il/bookeasy/bookeasy-share-v3.jpg">
 <meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="BookEasy – קביעת תורים בקישור אחד, עם לוח שנה ושעות לבחירה">
+<meta property="og:image:width" content="1158">
+<meta property="og:image:height" content="608">
+<meta property="og:image:alt" content="BookEasy – יותר לקוחות, גם כשאתם עסוקים; צילום מסך של אתר קביעת התורים">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://www.raben.co.il/assets/bookeasy-calendar.jpg">
-<meta name="twitter:image:alt" content="BookEasy – קביעת תורים בקישור אחד, עם לוח שנה ושעות לבחירה">
+<meta name="twitter:image" content="https://www.raben.co.il/bookeasy/bookeasy-share-v3.jpg">
+<meta name="twitter:image:alt" content="BookEasy – יותר לקוחות, גם כשאתם עסוקים; צילום מסך של אתר קביעת התורים">
 <link rel="preload" href="/bookeasy/fonts/heebo-hebrew.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/typography.css">
-  <link rel="preload" as="image" href="/bookeasy/salon.webp">
+  <link rel="preload" as="image" href="/bookeasy/v4/front.webp">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -53,10 +53,10 @@
 }
 </script>
 
-<link rel="stylesheet" href="/bookeasy/accessibility.css">
-<script defer src="/bookeasy/accessibility.js"></script>
-<script defer src="/bookeasy/entrances.js?v=2"></script>
-<script defer src="/bookeasy/landing-motion.js?v=10"></script>
+<link rel="stylesheet" href="/bookeasy/accessibility.css?v=15e">
+<script defer src="/bookeasy/accessibility.js?v=15e"></script>
+<script defer src="/bookeasy/entrances.js?v=15e"></script>
+
 
   <script type="application/ld+json">
 {
@@ -87,102 +87,146 @@
       },
       "url": "https://www.raben.co.il/bookeasy/",
       "description": "BookEasy (בוק איזי) מבית ראבן מאפשר לעסקים קטנים להציע דף תורים עם שירותים ושעות פנויות. השוו בין דף תורים, דף נחיתה ואתר מותאם ונסו את שלוש ההדגמות.",
-      "image": "https://www.raben.co.il/assets/bookeasy-calendar.jpg"
+      "image": "https://www.raben.co.il/bookeasy/bookeasy-share-v3.jpg"
     }
   ]
 }
 </script>
-<link rel="stylesheet" href="/bookeasy/motion.css?v=3">
-<link rel="stylesheet" href="/bookeasy/team.css?v=2">
-<link rel="stylesheet" href="/bookeasy/plans.css?v=20">
-<link rel="stylesheet" href="/bookeasy/catalog-motion.css?v=3">
-<script defer src="/bookeasy/team.js"></script>
-<script defer src="/bookeasy/catalog.js?v=basic18"></script>
+<link rel="stylesheet" href="/bookeasy/motion.css?v=15e">
+<link rel="stylesheet" href="/bookeasy/team.css?v=15e">
+
+
+<script defer src="/bookeasy/team.js?v=15e"></script>
+<script defer src="/bookeasy/catalog.js?v=15e"></script>
+
+
+<link rel="stylesheet" href="/bookeasy/day/workday.css?v=15e">
+<script defer src="/bookeasy/day/workday.js?v=15e"></script>
+<script defer src="/bookeasy/demo/return.js?v=15e"></script>
+<link rel="stylesheet" href="/bookeasy/v4/type.css?v=15e">
+<style>.plan .plan-cost .setup-caption{margin-top:9px;color:#303039}.setup-caption b{background:linear-gradient(transparent 70%,#f8e0ae 70%);white-space:nowrap}.plan-cost .now-fee,.plan-cost .future-fee{display:flex;align-items:baseline;justify-content:space-between;gap:2px 8px;flex-wrap:wrap}.plan .plan-cost [data-setup]{color:var(--plan-color);font-size:1.21rem;white-space:nowrap;font-weight:720}.plan .plan-cost .future-fee{color:#545762;font-size:.95rem}.future-fee s{white-space:nowrap;text-decoration-thickness:1px}</style>
 </head>
 <body class="bookeasy-landing catalog">
 <header class="bar"><div class="wrap"><a class="identity" href="/bookeasy/" aria-label="BookEasy"><img width="39" height="39" src="/bookeasy/mark.svg" alt=""><span dir="ltr">Book<strong>Easy</strong></span></a>
 <button type="button" class="menu-toggle" hidden aria-label="תפריט ניווט" aria-controls="page-links" aria-expanded="false"><span></span><span></span></button>
-<nav id="page-links" aria-label="ניווט BookEasy"><a href="#how">איך זה עובד</a><a href="#plans">מסלולים והדגמות</a><a href="#faq">שאלות נפוצות</a></nav>
-<a class="primary" data-default-plan href="/bookeasy/join/">להצטרפות <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg></a></div></header>
+<nav id="page-links" aria-label="ניווט BookEasy"><a href="#desk">איך זה עובד?</a><a href="#how">העסק שלכם</a><a href="#plans">מסלולים והדגמות</a><a href="#faq">שאלות נפוצות</a></nav>
+<a class="primary" href="#plans">למסלולים <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg></a></div></header>
 <main>
-<section class="opening hero" aria-labelledby="heading">
- <div class="cover">
-  <div class="scene">
-   <img width="1902" height="827" src="/bookeasy/salon.webp" fetchpriority="high" alt="בעלת מספרה בודקת את יומן התורים בטלפון">
-  </div>
-  <div class="wrap"><div class="promise">
-  <a href="https://www.raben.co.il/" class="maker">מערכת תורים מבית <bdi dir="ltr">RABEN.</bdi></a>
-  <h1 id="heading">הלקוחות בוחרים<br><em>מתי להגיע.</em></h1>
-  <p>שלחו קישור אחד עם השירותים, המחירים והשעות הפנויות שלכם. הלקוחות בוחרים שעה והתור נוסף אוטומטית ליומן שלכם.</p>
-  <div class="actions"><a class="primary" href="#plans">למסלולים ולמחירים <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg></a><a class="plain" href="/b/premium">לצפייה בדמו <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 18 6 6m0 12V6h12"/></svg></a></div>
-  <p class="starting">החל מ־<b>49 ₪ לחודש</b> לעובד אחד · הקמת <bdi>Basic</bdi> ב־570 ₪</p>
-  </div></div>
+<section id="opening" class="intro" aria-labelledby="heading">
+ <h1 id="heading">אתר ומערכת תורים<br>במקום אחד.</h1>
+ <p class="lead">אנחנו בונים לעסק שלכם דף תורים, דף נחיתה או אתר מלא. <br>הלקוחות בוחרים עובד, שירות ושעה, והתור נכנס ליומן.</p>
+ <div class="hero-actions">
+  <a class="primary plans-link" href="#plans">למסלולים <span aria-hidden="true">↓</span></a>
+  <a class="primary full-demo" href="/b/basic">לצפייה בדמו <span aria-hidden="true">←</span></a>
  </div>
- <div class="sample wrap">
-   <div class="sample-head">
-    <span class="service-icon"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3.3"/><circle cx="6" cy="18" r="3.3"/><path d="M8.4 8.4 21 21M8.4 15.6 21 3"/></svg></span>
-    <strong>בחרו שעה לתספורת</strong><span>הדגמה</span>
+ <p class="trial">בלי מילוי פרטים · 30 ימי ניסיון בחינם לכל הצוות</p>
+</section>
+<section id="desk" aria-label="מקביעת תור ועד ליומן העסק">
+ <div class="stage">
+  <div class="canvas" aria-hidden="true">
+   <div class="calendar">
+    <div class="toolbar"><div><img src="/bookeasy/mark.svg" width="27" height="27" alt=""><b>יומן העסק</b></div><span>יום ראשון, 3 בינואר</span><small>הדגמה</small></div>
+    <div class="people"><span></span><div><img src="/bookeasy/sandbox/staff-daniel.webp" alt="">דניאל</div><div><img src="/bookeasy/sandbox/staff-noam.webp" alt="">נועם</div></div>
+    <div class="hours">
+     <div><bdi>12:30</bdi></div><div><bdi>13:00</bdi></div><div><bdi>13:30</bdi></div><div><bdi>14:00</bdi></div>
+     <div class="appt peach"><b>תספורת</b><bdi>12:30 – 13:00</bdi></div>
+     <div class="appt haze"><b>תספורת</b><bdi>13:00 – 13:30</bdi></div>
+     <div class="appt lilac"><b>תספורת</b><bdi>14:00 – 14:30</bdi></div>
+     <div class="free">פנוי</div>
+     <div class="appt arrival"><b>תספורת</b><bdi>13:30 – 14:00</bdi><i>✓</i></div>
+    </div>
    </div>
-   <div class="times slots" role="group" aria-label="שעות לדוגמה" dir="ltr"><button type="button" aria-pressed="false">09:30</button><button type="button" aria-pressed="true">11:00</button><button type="button" aria-pressed="false">13:00</button><button type="button" aria-pressed="false">15:30</button></div>
-   <div class="selection"><span class="done"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span role="status" id="chosen">בחרתם בשעה 11:00</span><span>לא יישמר תור</span></div>
+   <div class="phone"><div class="glass">
+    <img class="services" src="/bookeasy/v4/front.webp" alt="">
+    <img class="times" src="/bookeasy/v4/slots.webp" alt="">
+    <img class="saved" src="/bookeasy/v4/done.webp" alt="">
+   </div></div>
+   <div class="transfer"><bdi>13:30</bdi> <span>✓</span></div>
+  </div>
+  <div class="steps" aria-hidden="true"><div>הלקוח בוחר את דניאל ואז תספורת.</div><div>הוא בוחר ב־<bdi>13:30</bdi> ומאשר.</div><div>התור נכנס ליומן של דניאל.</div></div>
+  <p class="sr">הלקוח בוחר את דניאל ואז תספורת בשעה 13:30. אחרי האישור התור מופיע ביומן של דניאל.</p>
+  <p class="notice">ההזמנה והיומן להמחשה בלבד. בדמו לא נקבע תור אמיתי.<br>בהזמנה אמיתית נדרשים שם וטלפון לפני בחירת השירות.</p>
  </div>
 </section>
+<section id="how" aria-labelledby="look-title">
+ <div class="showroom">
+  <div class="headline"><h2 id="look-title">דף התורים שלכם.<br>במראה של העסק.</h2>
+   <p>השם, הלוגו, הצבעים והשירותים שלכם מלווים את הלקוחות מהקליק הראשון.</p>
+  </div>
+  <div class="strip">
+   <figure class="sample botanica">
+    <img src="/bookeasy/studio-owner.webp" class="photo" alt="בעלת סטודיו בודקת את הטלפון">
+    <div class="samplePage"><div class="word" dir="ltr">flora<span>✳</span></div><h3>פלורה · סטודיו לטיפוח</h3><p>טיפול פנים אישי</p><div class="picks"><bdi>10:00</bdi><bdi>11:30</bdi><bdi>14:30</bdi></div></div>
+    <figcaption>01 &nbsp; / &nbsp; סטודיו לטיפוח</figcaption>
+   </figure>
+   <figure class="sample automotive">
+    <img src="/bookeasy/wash/detailing.webp" loading="lazy" class="photo" alt="טיפול דיטיילינג לרכב">
+    <div class="samplePage"><div class="word" dir="ltr">SHIFT<i>///</i></div><h3>שיפט · דיטיילינג</h3><p>ניקוי פנים הרכב</p><div class="picks"><bdi>09:00</bdi><bdi>12:00</bdi><bdi>15:00</bdi></div></div>
+    <figcaption>02 &nbsp; / &nbsp; טיפוח רכב</figcaption>
+   </figure>
+   <figure class="sample barber">
+    <img src="/bookeasy/kav/editorial.webp" loading="lazy" class="photo" alt="לקוח בכיסא המספרה">
+    <div class="samplePage"><div class="word" dir="ltr">KAV</div><h3>קו · מספרה</h3><p>תספורת אצל דניאל</p><div class="picks"><bdi>09:00</bdi><bdi>13:30</bdi><bdi>17:30</bdi></div></div>
+    <figcaption>03 &nbsp; / &nbsp; מספרה</figcaption>
+   </figure>
+  </div>
+ </div>
+</section>
+<section class="owner wrap" aria-labelledby="owner-title">
+ <h2 id="owner-title">מה קורה בצד שלכם?</h2>
+ <div><h3>יומן לכל עובד</h3><p>לקוחות יכולים לבחור אותה שעה אצל עובדים שונים. ביומן אפשר לסנן לפי עובד ולראות מי פנוי.</p></div>
+ <div><h3>ניהול ההזמנות</h3><p>במסך ההזמנות רואים את פרטי התור ואפשר לבטל אותו. השעה חוזרת לבחירה בהתאם לזמינות.</p></div>
+ <div><h3>שעות פעילות</h3><p>אתם קובעים את שעות העבודה לכל יום בשבוע. הלקוחות רואים רק את הזמנים הפנויים.</p></div>
+ <a class="text-link" href="/b/basic/?manage=1" id="team-desk">ליומן הצוות לדוגמה ←</a>
+</section>
+
 <section class="plans" id="plans" aria-labelledby="plans-title"><div class="wrap">
  <div class="row">
-  <div><h2 id="plans-title">מה מתאים לעסק שלכם?</h2>
-   <p>אותה מספרה בשלושה מסלולים. בכל אחד מהם תקבלו מערכת תורים ולוח ניהול.</p></div>
-  <div class="calculator"><div><label for="staff-count">כמה עובדים יש בעסק?</label><p id="plan-hint">כולל עובד אחד. כל עובד נוסף: 20 ₪ לחודש, בכפוף להתאמת המערכת.</p></div><div class="team-counter"><button type="button" aria-label="הפחתת עובד" data-delta="-1">−</button><input id="staff-count" name="staff_count" type="number" value="1" required min="1" step="1" inputmode="numeric" aria-describedby="plan-hint"><button type="button" aria-label="הוספת עובד" data-delta="1">+</button></div></div>
+  <div><p class="step">מסלולים ומחירים</p><h2 id="plans-title" tabindex="-1">30 ימי ניסיון בחינם.</h2>
+   <p>מרוצים? משלמים את ההקמה וממשיכים במנוי. לא מתאים? לא משלמים.</p></div>
+  <div class="calculator"><div><label for="staff-count">מספר עובדים</label><p id="plan-hint">עובד אחד כלול במחיר. <span>כל עובד נוסף – 19 ₪ בחודש.</span></p></div><div class="team-counter"><button type="button" aria-label="הפחתת עובד" data-delta="-1">−</button><input id="staff-count" name="staff_count" type="number" value="1" required min="1" step="1" inputmode="numeric" aria-describedby="plan-hint"><button type="button" aria-label="הוספת עובד" data-delta="1">+</button></div></div>
  </div>
  <p class="feedback" aria-live="polite" id="cost-note"></p>
  <div class="plan-grid"><article id="basic" class="plan" aria-labelledby="basic-title">
- <div class="plan-top"><div><h3 id="basic-title" lang="en" dir="ltr">Basic</h3><p>דף תורים ממותג</p></div>
+ <div class="plan-top"><div><h3 id="basic-title" lang="en" dir="ltr">Basic</h3><p>דף תורים ממותג</p><span class="difference">קביעת תור ישירות מהקישור</span></div>
  </div>
- <a class="screen" href="/b/basic" aria-label="פתיחת הדגמת Basic"><img width="900" height="481" src="/bookeasy/basic-preview.webp" alt="תצוגת Basic של מספרת קו"></a>
- <div class="plan-cost"><div><strong><span data-monthly>49</span> ₪</strong> לחודש</div><p>הקמה 570 ₪</p></div>
+ <a class="screen" href="/b/basic" aria-label="פתיחת הדגמת Basic"><img width="900" height="481" loading="lazy" src="/bookeasy/v4/basic.webp" alt="תצוגת Basic של מספרת קו"></a>
+ <div class="plan-cost"><p class="initial">30 יום חינם · ללא התחייבות<span hidden data-first>0</span></p><p data-staff>כולל עובד אחד</p><div>מהחודש השני <strong><span data-monthly>49</span> ₪</strong> לחודש</div><p class="setup-caption">רק אם ממשיכים · <b>40% הנחה על ההקמה</b></p><p class="now-fee">מחיר בתקופת ההטבה <b data-setup>540 ₪</b></p><p class="future-fee">מחיר רגיל לאחר ההטבה <s data-regular>900.00 ₪</s></p></div>
  <ul><li>לוגו, תמונת רקע וצבעי העסק</li><li>שירותים, מחירים ושעות פנויות</li><li>קישור אישי וקישורים לרשתות</li><li>מערכת תורים ולוח ניהול</li></ul>
  <div class="plan-actions"><a class="primary" href="/b/basic">להדגמה של Basic <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg></a>
  <a class="apply" href="https://bookeasy-intake.workspace-559234.chatgpt.site/"><span>להצטרפות ל־<bdi dir="ltr">Basic</bdi></span><small>דף תורים ממותג</small></a></div>
 </article>
 <article id="plus" class="plan" aria-labelledby="plus-title">
- <div class="plan-top"><div><h3 id="plus-title" lang="en" dir="ltr">Plus</h3><p>דף נחיתה עם תורים</p></div>
+ <div class="plan-top"><div><h3 id="plus-title" lang="en" dir="ltr">Plus</h3><p>דף נחיתה עם תורים</p><span class="difference">היכרות עם העסק וגלריה בעמוד אחד</span></div>
  </div>
- <a class="screen" href="/b/plus" aria-label="פתיחת הדגמת Plus"><img width="900" height="481" src="/bookeasy/plus-preview.webp" alt="תצוגת Plus של מספרת קו"></a>
- <div class="plan-cost"><div><strong><span data-monthly>89</span> ₪</strong> לחודש</div><p>הקמה 1,690 ₪</p></div>
+ <a class="screen" href="/b/plus" aria-label="פתיחת הדגמת Plus"><img width="900" height="481" loading="lazy" src="/bookeasy/v4/plus.webp" alt="תצוגת Plus של מספרת קו"></a>
+ <div class="plan-cost"><p class="initial">30 יום חינם · ללא התחייבות<span hidden data-first>0</span></p><p data-staff>כולל עובד אחד</p><div>מהחודש השני <strong><span data-monthly>89</span> ₪</strong> לחודש</div><p class="setup-caption">רק אם ממשיכים · <b>40% הנחה על ההקמה</b></p><p class="now-fee">מחיר בתקופת ההטבה <b data-setup>1,690 ₪</b></p><p class="future-fee">מחיר רגיל לאחר ההטבה <s data-regular>2,816.67 ₪</s></p></div>
  <ul><li>עמוד אחד ממותג להצגת העסק</li><li>גלריה של עד 6 תמונות</li><li>פרטי קשר, רשתות ושעות פעילות</li><li>שירותים, מחירון ומערכת תורים</li><li>לוח ניהול, אחסון ותחזוקה טכנית</li></ul>
  <div class="plan-actions"><a class="primary" href="/b/plus">להדגמה של Plus <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg></a>
  <a class="apply" href="/bookeasy/join/?plan=plus"><span>להצטרפות ל־<bdi dir="ltr">Plus</bdi></span><small>דף נחיתה עם תורים</small></a></div>
 </article>
 <article id="premium" class="plan" aria-labelledby="premium-title">
- <div class="plan-top"><div><h3 id="premium-title" lang="en" dir="ltr">Premium</h3><p>אתר עסקי בעיצוב אישי</p></div>
+ <div class="plan-top"><div><h3 id="premium-title" lang="en" dir="ltr">Premium</h3><p>אתר עסקי בעיצוב אישי</p><span class="difference">עד 4 עמודים והזמנה מתוך הגלריה</span></div>
  </div>
- <a class="screen" href="/b/premium" aria-label="פתיחת הדגמת Premium"><img width="900" height="481" src="/bookeasy/premium-preview.webp" alt="תצוגת Premium של מספרת קו"></a>
- <div class="plan-cost"><div><strong><span data-monthly>99</span> ₪</strong> לחודש</div><p>הקמה החל מ־1,990 ₪</p></div>
- <ul><li>עיצוב אישי, תפריט ועד 4 עמודים במחיר ההתחלתי</li><li>גלריה מורחבת עם הזמנה מתוך תמונה</li><li>המלצות, שאלות נפוצות ומפת הגעה</li><li>תשתית SEO נפרדת לכל עמוד</li><li>תורים, ניהול, אחסון ותחזוקה טכנית</li><li>התאמות נוספות בהצעה נפרדת</li></ul>
+ <a class="screen" href="/b/premium" aria-label="פתיחת הדגמת Premium"><img width="900" height="481" loading="lazy" src="/bookeasy/v4/premium.webp" alt="תצוגת Premium של מספרת קו"></a>
+ <div class="plan-cost"><p class="initial">30 יום חינם · ללא התחייבות<span hidden data-first>0</span></p><p data-staff>כולל עובד אחד</p><div>מהחודש השני <strong><span data-monthly>99</span> ₪</strong> לחודש</div><p class="setup-caption">רק אם ממשיכים · <b>40% הנחה על ההקמה</b></p><p class="now-fee">מחיר בתקופת ההטבה <b data-setup>החל מ־1,990 ₪</b></p><p class="future-fee">מחיר רגיל לאחר ההטבה <s data-regular>החל מ־3,316.67 ₪</s></p></div>
+ <ul><li>עיצוב אישי, תפריט ועד 4 עמודים במחיר ההתחלתי</li><li>גלריה מורחבת עם הזמנה מתוך תמונה</li><li>המלצות, שאלות נפוצות ומפת הגעה</li><li>תשתית SEO נפרדת לכל עמוד</li><li>תורים, ניהול, אחסון ותחזוקה טכנית</li><li>התאמה מוגבלת בניסיון. התאמות מורכבות בהצעה נפרדת, לאחר סיכום ותשלום.</li></ul>
  <div class="plan-actions"><a class="primary" href="/b/premium">להדגמה של Premium <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg></a>
  <a class="apply" href="/bookeasy/join/?plan=premium"><span>להצטרפות ל־<bdi dir="ltr">Premium</bdi></span><small>הצעת מחיר אישית</small></a></div>
 </article></div>
- <p class="fine">המחירים החודשיים מתעדכנים לפי מספר העובדים. דמי ההקמה משולמים פעם אחת. אין חיוב באתר.</p>
-</div></section>
-<section id="how" class="process"><div class="wrap">
- <div><h2>מהקישור ועד ליומן</h2>
- <ol><li><h3>מגדירים את העסק</h3><p>מוסיפים שירותים, מחירים, משך טיפול ושעות פעילות.</p></li>
- <li><h3>משתפים את הקישור</h3><p>באינסטגרם, בוואטסאפ או באתר שלכם.</p></li>
- <li><h3>רואים את התור ביומן</h3><p>הלקוח בוחר שעה פנויה והתור מופיע מיד בלוח הניהול.</p></li></ol>
- <a class="plain" href="/b/basic">נסו לקבוע תור לדוגמה <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg></a></div>
- <picture class="agenda">
-  <source media="(max-width: 450px), (min-width: 851px) and (max-width: 960px)" srcset="/bookeasy/manager-diary-mobile.png" width="976" height="972">
-  <img src="/bookeasy/manager-diary-desktop.png" width="1204" height="974" loading="lazy" decoding="async" alt="יומן המנהל לדוגמה, יום ראשון 3 בינואר 2027. לדניאל נקבעו תורים ב־08:00 וב־09:00. השעה 10:00 פנויה.">
- </picture>
+ <p class="fine">הניסיון בדומיין שלנו, ללא דמי הקמה או חיוב אוטומטי. התשלום רק אם ממשיכים. אחרת השירות נסגר ללא חיוב. דומיין פרטי, אם נדרש, בתשלום נפרד רק אם ממשיכים.</p><a id="open-hub" href="/bookeasy/demo/">לכל ההדגמות במקום אחד ←</a>
 </div></section>
 <section id="faq" class="wrap answers" aria-labelledby="questions">
- <h2 id="questions">שאלות נפוצות</h2>
- <div><details><summary>איך מחושב המחיר לעסק עם כמה עובדים?</summary><p>עובד אחד כלול בכל מסלול. כל עובד נוסף עולה 20 ₪ לחודש. למשל, לשלושה עובדים המנוי החודשי הוא 89 ₪ ב־Basic, 129 ₪ ב־Plus או 139 ₪ ב־Premium. דמי ההקמה אינם משתנים.</p></details>
-  <details><summary>מה ההבדל בין Plus ל־Premium?</summary><p>ב־Plus הלקוחות גוללים בעמוד אחד ורואים עד 6 תמונות. ב־Premium מקבלים את התוכן של Plus בעיצוב אישי, עם עד ארבעה עמודי תוכן נפרדים, גלריה מורחבת, המלצות, שאלות נפוצות ומפה. אפשר לבחור תמונה בגלריה ולצרף את שם המראה לפרטי התור. מערכת התורים זמינה מכל עמוד ואינה נספרת כעמוד נוסף.</p></details>
-  <details><summary>כבר יש לי אתר. איזה מסלול מתאים לי?</summary><p>אם אתם צריכים רק דף תורים, אפשר לשתף את הקישור של Basic גם באתר קיים. במסלול Premium צוות RABEN בונה עבורכם אתר בהתאמה אישית.</p></details>
-  <details><summary>מה אפשר לשנות בלי לפנות לסטודיו?</summary><p>בלוח הניהול תוכלו לעדכן פרטי עסק, שירותים, מחירים ושעות פעילות ולנהל את התורים.</p></details>
-  <details><summary>מתי מתחיל המנוי?</summary><p>בקשת הצטרפות או הצעת מחיר אינה מתחילה מנוי ואין חיוב באתר. לפני האישור תקבלו בכתב מה כלול, את המחיר הכולל ואת תנאי הביטול.</p></details>
+ <div><p class="step">לפני שמתחילים</p><h2 id="questions">שאלות נפוצות</h2>
+</div>
+ <div><details data-subject="money"><summary>מה כולל הניסיון בחינם?</summary><p>בכל המסלולים מקבלים 30 יום בדומיין שלנו ב־0 ₪ לכל הצוות, כולל עובדים נוספים. אין דמי הקמה בתקופה הזו ואין חיוב אוטומטי. ב־Premium ההתאמה האישית בניסיון מוגבלת. התאמות מורכבות יתחילו רק אחרי סיכום ותשלום.</p><a href="#plans">לחישוב לפי גודל הצוות ←</a></details>
+  <details data-subject="money"><summary>איך מחושב המחיר לעסק עם כמה עובדים?</summary><p>מהחודש השני כל מסלול כולל עובד אחד, וכל עובד נוסף עולה 19 ₪ לחודש. לדוגמה, לצוות של שלושה המנוי עולה 0 ₪ במשך 30 יום. אם ממשיכים, מהחודש השני משלמים 87 ₪ לחודש ב־Basic, 127 ₪ ב־Plus או 137 ₪ ב־Premium. מחיר ההקמה נשמר למי שפנה בתקופת ההטבה, גם אם הניסיון מסתיים אחריה. ההקמה משולמת פעם אחת רק אם ממשיכים.</p></details>
+  <details data-subject="product"><summary>מה ההבדל בין Plus ל־Premium?</summary><p>ב־Plus הלקוחות גוללים בעמוד אחד ורואים עד 6 תמונות. ב־Premium מקבלים את התוכן של Plus בעיצוב אישי, עם עד ארבעה עמודי תוכן נפרדים, גלריה מורחבת, המלצות, שאלות נפוצות ומפה. אפשר לבחור תמונה בגלריה ולצרף את שם המראה לפרטי התור. מערכת התורים זמינה מכל עמוד ואינה נספרת כעמוד נוסף.</p></details>
+  <details data-subject="product"><summary>כבר יש לי אתר. איזה מסלול מתאים לי?</summary><p>אם אתם צריכים רק דף תורים, אפשר לשתף את הקישור של Basic גם באתר קיים. במסלול Premium צוות RABEN בונה עבורכם אתר בהתאמה אישית.</p></details>
+  <details data-subject="product"><summary>מה אפשר לשנות בלי לפנות לסטודיו?</summary><p>בלוח הניהול תוכלו לעדכן פרטי עסק, שירותים, מחירים ושעות פעילות ולנהל את התורים.</p></details>
+  <details data-subject="money"><summary>מתי מתחילים לשלם?</summary><p>רק אם בוחרים להמשיך אחרי 30 הימים משלמים על ההקמה ומתחילים מנוי בתשלום מהחודש השני. אחרת השירות נסגר ללא חיוב. דומיין פרטי, אם נדרש, בתשלום נפרד רק אם ממשיכים. בקשת הצטרפות או הצעת מחיר אינה מתחילה מנוי. לפני האישור תקבלו בכתב את המחיר הכולל ואת תנאי הביטול.</p></details>
 
  </div></section>
-<section class="invitation"><div class="wrap"><h2>איך ייראה דף התורים שלכם?</h2><a class="primary" data-default-plan href="/bookeasy/join/">להתאמת דף לעסק <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg></a></div></section>
+<section class="invitation"><div class="wrap"><h2>מוכנים לתור הבא?</h2><a class="primary" href="#plans">לבחירת מסלול <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg></a></div></section>
 </main><footer class="wrap"><a href="https://www.raben.co.il/" dir="ltr">RABEN.</a><a href="https://www.raben.co.il/business-apps/">פיתוח מערכת לעסק</a><a href="https://www.raben.co.il/projects/">תיק פרויקטים</a><a href="https://www.raben.co.il/privacy/">פרטיות</a><a href="/bookeasy/accessibility/">הצהרת נגישות</a></footer>
 </body></html>

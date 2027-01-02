@@ -1,0 +1,83 @@
+#income{--amber:#855117;scroll-margin-block-start:calc(var(--join-h) + 14px);font-variant-numeric:tabular-nums;max-width:1000px;margin:0 auto}
+#income :is(button,select,summary){cursor:pointer;min-height:44px}
+#income button:disabled{cursor:default;opacity:.55}
+#income button:not([aria-pressed=true]):hover:not(:disabled),#income summary:hover{background:#eff3fa}
+#income .inc-tools,#income .inc-head,#income .inc-switch{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#income .inc-switch{gap:0;border:1px solid var(--rule);border-radius:6px;overflow:visible;background:#f1f4fa}
+#income .inc-switch button{padding-inline:20px;border-color:transparent}
+#income .inc-switch button[aria-pressed=false]{background:none;color:#304268}
+#income .inc-switch button[aria-pressed=false]:hover{background:#dce5fa}
+#income [data-export]{color:#183870;border-color:#8599be;font-size:16px;font-weight:620;gap:6px}
+#income .inc-pick{display:flex;gap:14px;margin:18px 0}
+#income label{flex:1;min-width:0;display:grid;gap:4px;color:var(--fog);font-size:15px}
+#income select{appearance:auto;width:100%;padding:6px 10px;border-color:#a3b0c7;font-size:16px;color:#17233e;font-weight:560}
+#income .inc-head{border-top:1px solid var(--rule);padding:9px 0}
+#income h2{margin:0;color:#17233e;font-size:23px;line-height:1.3;font-weight:660}
+#income [data-hop]{font:24px/1 Arial;min-width:44px;border:1px solid var(--rule);padding:0}
+#income .inc-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 12px;padding:16px 0 19px;background:#f1f5fc;border-top:2px solid #25467d}
+#income .inc-totals>div{padding:0 8%;font-weight:560}
+#income .inc-totals>div+div{border-inline-start:1px solid #bac7dd}
+#income .inc-totals strong{display:block;font:620 clamp(30px,3.1vw,43px)/1.32 KavSans,Arial,sans-serif;letter-spacing:-.045em;color:#152f60}
+#income .inc-totals>div+div strong{color:#4b5870;font-weight:480}
+#income small,#income .inc-note{display:block;font-size:14px;font-weight:420;color:#495872}
+#income p{margin:5px 0;line-height:1.45}
+#income .inc-pending{color:#784612;font-size:15px;font-weight:560}
+#income .inc-empty{padding:20px 0;color:#445572}
+#income .inc-table{margin-top:16px}
+#income .inc-table :is(.inc-key,summary,button){display:grid;grid-template-columns:1fr 1fr 1fr 22px;gap:6px;width:100%;align-items:center;text-align:start;padding:9px 12px;min-height:47px;border:0;border-bottom:1px solid var(--rule);border-radius:0;list-style:none;font-size:16px;font-weight:530}
+#income summary::-webkit-details-marker{display:none}
+#income .inc-table .inc-key{color:#445879;font-size:14px;font-weight:600;min-height:36px;background:#f6f8fc}
+#income .inc-table :is(summary,button,.inc-key)>:nth-child(n+2){text-align:left;unicode-bidi:isolate}
+#income .inc-table :is(summary,button)::after{content:"";justify-self:center;width:8px;height:8px;border:solid #334873;border-width:0 0 2px 2px;transform:rotate(45deg)}
+#income .inc-table summary::after{transform:rotate(-45deg)}
+#income .inc-table details[open] summary{background:#e4ecfc}
+#income .inc-table details[open] summary::after{transform:rotate(135deg)}
+#income .inc-entry{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;padding:12px;font-size:15px;border-bottom:1px solid #e2e7ee}
+#income .inc-entry>div+div{margin-inline-start:auto;font-weight:650}
+#income .inc-entry span{font-size:14px;font-weight:550;color:#40536d;margin-inline-end:8px}
+#income .inc-entry .unpaid{color:var(--amber)}
+#income .inc-help{margin-block:12px}
+#income .inc-help summary{padding:11px 0;color:#243d6b;font-weight:560}
+#income .inc-history{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;padding:14px 0 30px;border-top:1px solid var(--rule)}
+@media(max-width:760px){
+ #income{scroll-margin-block-start:8px;margin-top:10px}
+ #income .inc-switch button{padding-inline:14px}
+ #income .inc-pick{gap:8px;margin:12px 0}
+ #income .inc-pick label:last-child{flex:1.15}
+ #income select{padding-inline:5px}
+ #income .inc-totals{padding:12px 0}
+ #income .inc-totals strong{font-size:clamp(24px,7.2vw,33px)}
+ #income .inc-totals>div{padding-inline:7%}
+ #income .inc-head{padding:6px 0}
+ #income h2{font-size:20px}
+ #income .inc-table :is(.inc-key,summary,button){padding:9px 6px;grid-template-columns:1fr 1fr 1fr 16px}
+ #income .inc-history{display:grid;text-align:center}
+ #income .inc-history button{width:100%}
+ #income .inc-entry{padding:10px 6px}
+ #income .inc-tools>[data-export]{padding:7px 10px}
+}
+@media(max-width:365px){
+ #income .inc-pick{gap:5px}
+ #income select{padding-inline:2px}
+ #income .inc-tools{gap:4px}
+ #income .inc-switch button{padding-inline:10px}
+ #income .inc-totals strong{font-size:23px}
+ #income .inc-totals>div{padding-inline:5%}
+ #income .inc-totals span{font-size:15px}
+ #income .inc-table :is(.inc-key,summary,button){font-size:15px}
+}
+@media(min-width:901px){
+ #income .inc-annual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px}
+ #income .inc-tools{max-width:none}
+ #income .inc-totals{padding-block:11px}
+ #income .inc-pick{margin:10px 0}
+ #income .inc-head{padding:4px 0}
+ #income .inc-table{margin-top:10px}
+ #income .inc-table button{min-height:44px}
+ .dk-body:has(#income) .dk-title{margin-bottom:5px}
+}
+@media(max-width:900px){
+ #income .inc-annual .inc-table+.inc-table{margin-top:0}
+ #income .inc-annual .inc-table+.inc-table .inc-key{display:none}
+}
+@media(forced-colors:active){#income .inc-switch button[aria-pressed=true]{outline:2px solid Highlight}}

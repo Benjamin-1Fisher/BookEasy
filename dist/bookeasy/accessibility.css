@@ -271,20 +271,37 @@ html:has(#be-access-panel[open]) { overflow: hidden; }
   #be-access-panel label { font-size: 13px; }
 }
 
-/* Always support keyboard navigation. The optional setting reinforces focus
-   for every input method. Two colors keep the ring visible over photography. */
-html body :focus-visible:not(#be-access-panel input,main),
-html[data-be-keyboard] body :focus:not(#be-access-panel input,main),
-#be-access-panel label:has(:focus-visible) {
-  outline: 3px solid #1154ea !important;
-  outline-offset: 2px !important;
-  box-shadow: 0 0 0 3px white, 0 0 0 6px #1154ea, 0 0 0 8px white !important;
-  scroll-margin-block: 18px;
-}
-html[data-be-keyboard] body :focus:not(#be-access-panel input,main) {
-  outline: 4px solid #112859 !important;
-  box-shadow: 0 0 0 10px #ffda55 !important;
-  scroll-margin-block: 34px;
+/* A single keyboard treatment across the legacy demo, diary and marketing sheets.
+   Important layered rules also take precedence over the older unlayered rings. */
+@layer be-focus {
+  html, body * { -webkit-tap-highlight-color: transparent; }
+  html { --be-ring: #4b3325; --be-halo: white; --be-width: 3px; }
+  html[data-be-keyboard] { --be-width: 4px; --be-halo: #ffda55; }
+  :is(main,section,article,div,h1,h2,h3,h4,p,dialog)[tabindex="-1"]:not([role]):focus,
+  html[data-be-pointer] :focus, :focus:not(:focus-visible) {
+    outline: 0 !important;
+  }
+  html:not([data-be-pointer]) :where(a[href],button,input,select,textarea,summary,[role=button],[tabindex]:not([tabindex="-1"]),[contenteditable]):focus-visible,
+  html:not([data-be-pointer]) :is(#be-access-panel,.dk-date) label:has(:focus-visible) {
+    outline: var(--be-width) solid var(--be-ring) !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 2px var(--be-halo), 0 0 0 calc(4px + var(--be-width)) white !important;
+    scroll-margin-block: 18px;
+  }
+  html:not([data-be-pointer]) .team-counter :focus-visible {
+    border-radius: 10px !important;
+    outline-offset: -5px !important;
+    box-shadow: inset 0 0 0 2px var(--be-halo) !important;
+  }
+  html[data-be-pointer] .dk-date label:focus-within { outline: 0 !important; }
+  html[data-be-pointer] .join-group :is(input,textarea,select):focus {
+    border-color: #72543e !important;
+    box-shadow: none !important;
+  }
+  html[data-be-pointer] .join-business:focus-within + .surface-preview { border-color: inherit !important; }
+  @media (forced-colors: active) {
+    html,html[data-be-keyboard] { --be-ring: CanvasText; }
+  }
 }
 html[data-be-links] body a[href] {
   text-decoration: underline solid currentColor .13em !important;

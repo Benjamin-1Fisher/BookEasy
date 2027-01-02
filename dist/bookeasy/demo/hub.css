@@ -1,0 +1,20 @@
+body:has(.hub) {background:#f5f9ff;color:#152c4a;margin:0}
+.hub {max-width:1050px;margin:auto;padding:clamp(20px,5vw,64px) 5%}
+.hub .eyeline {font-weight:700;color:#194bc6}
+.hub h1 {font-size:clamp(30px,4vw,50px);line-height:1.1;margin:12px 0 20px}
+.hub h2 {font-size:25px;margin:18px 0 5px}
+.hub p {margin:0 0 12px;line-height:1.5}
+.hub-grid {display:grid;grid-template-columns:1fr 1.08fr;gap:6%;align-items:center;margin-top:25px}
+.hub .offers,.hub .headcount {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hub .offers button {background:white;border:1px solid #a6bad4;border-radius:26px;min-height:45px;padding:6px 10px;color:#12385f;flex:1;font:bold 16px Arial;cursor:pointer}
+.hub .offers [aria-pressed=true],.hub #tier-open {background:#194bc6;color:white}
+.hub .headcount {justify-content:space-between;margin:15px 0}
+.hub #tier-cost {font-weight:700}
+.hub small {font-size:15px;line-height:1.4;display:block}
+.hub img {width:100%;height:auto;border-radius:14px;border:1px solid #d3deef;display:block}
+.hub a {display:flex;align-items:center;justify-content:center;margin-top:8px;color:#194bc6;min-height:46px;font-weight:700}
+.hub #tier-open {border-radius:40px;text-decoration:none;margin-top:16px}
+.hub :focus-visible {outline:3px solid #194bc6;outline-offset:3px}
+@media(max-width:760px){.hub-grid {display:block}.hub img {margin-top:18px}.hub .headcount {justify-content:start;gap:12px}}
+
+.hub #tier-cost { white-space:pre-line; text-wrap:pretty; overflow-wrap:anywhere }

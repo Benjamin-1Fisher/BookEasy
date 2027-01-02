@@ -1,0 +1,33 @@
+/* The quote rail stays within the original Premium spread. */
+#app .k-examples{min-width:0;max-width:100%;padding-inline:0}
+.k-examples-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 var(--pad) 16px}
+#app .k-examples-bar h2{margin:0;font-size:clamp(15px,1.35vw,21px);line-height:1.35}
+#k-quotes{direction:ltr;overflow:hidden;overflow:clip;touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-width:0}
+#k-quotes:active{cursor:grabbing}
+.k-track{display:flex;width:100%;will-change:transform;pointer-events:none}
+.k-track>div{display:flex;flex:none;width:calc(100% * var(--quote-count))}
+#app .k-track blockquote{width:calc(100% / var(--quote-count));flex:none;margin:0;padding:3px calc(10.5% / var(--quote-count)) 6px;box-sizing:border-box;text-align:right;font-size:clamp(23px,2.35vw,43px);line-height:1.4;text-wrap:pretty;overflow-wrap:anywhere;position:relative}
+#app .k-track blockquote:after{content:"";position:absolute;inset:12% auto 12% 0;border-left:1px solid #a89c84}
+#app .k-track cite{font-size:17px;margin-top:14px}
+@media(max-width:760px){#app .k-track blockquote{font-size:clamp(22px,6.1vw,28px)}}
+
+#app .kav-cover [class*="premium_carousel__"] {display:none}
+#k-quotes {position:relative}
+#app button.k-motion-surface {
+  display:block;position:absolute;inset:0;z-index:2;width:100%;height:100%;
+  touch-action:pan-y pinch-zoom;cursor:grab;scale:none;transition:none;background:transparent!important;
+  border:none!important;box-shadow:none;padding:0;border-radius:0;
+  color:inherit;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+#app button.k-motion-surface:active {cursor:grabbing}
+@layer be-focus {
+  html:not([data-be-pointer]) #app button.k-motion-surface:focus-visible {
+    outline-offset:-6px!important;
+    box-shadow:inset 0 0 0 9px white!important;
+  }
+}
+html:not([data-be-pointer]) .k-motion-surface:focus-visible:after {
+  content:attr(data-hint);position:absolute;bottom:12px;left:12px;
+  background:#30251b;color:#fff;font:600 14px/1.35 KavSans,Arial;padding:4px 10px;
+}
+@media(min-width:881px){.kav-cover .kav-print{bottom:32px}}

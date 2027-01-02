@@ -5,25 +5,23 @@
  const counter = document.getElementById('staff-count');
  team.bind(()=>{
    const cost = team.cost('basic');
-   note.textContent = !cost ? team.error : cost.n > 1 ? 'המחירים כוללים תוספת של '+ ((cost.n-1)*20).toLocaleString('he-IL')+' ₪ לחודש עבור '+(cost.n-1===1?'עובד נוסף':(cost.n-1)+' עובדים נוספים')+'.' : '';
+   note.textContent = cost ? '' : team.error;
    note.classList.toggle('invalid',!cost);
    plans.forEach(plan=>{
      const total = team.cost(plan.id);
+     plan.querySelector('[data-first]').textContent = total ? total.first : '—';
+     plan.querySelector('[data-staff]').textContent = total ? 'כולל ' + total.staff : team.error;
      plan.querySelector('[data-monthly]').textContent = total ? total.amount : '—';
+     plan.querySelector('[data-setup]').textContent=total?.setup||'—';
+     plan.querySelector('[data-regular]').textContent=total?.regular||'—';
      const staff = total && total.n>1 ? String(total.n) : '';
      plan.querySelector('.apply').href = plan.id === 'basic'
        ? 'https://bookeasy-intake.workspace-559234.chatgpt.site/' + (staff ? '?staff='+staff : '')
        : '/bookeasy/join/?plan='+plan.id+(staff ? '&staff='+staff : '');
    });
-   document.querySelectorAll('a[data-default-plan]').forEach(a=>a.href='/bookeasy/join/'+(cost&&cost.n>1?'?staff='+cost.n:''));
  });
- document.querySelectorAll('.apply,[data-default-plan]').forEach(a=>a.addEventListener('click',e=>{
+ document.querySelectorAll('.apply').forEach(a=>a.addEventListener('click',e=>{
    if(!counter.checkValidity()){e.preventDefault();counter.reportValidity();counter.focus()}
- }));
- const times=document.querySelectorAll('.times button');
- times.forEach(btn=>btn.addEventListener('click',()=>{
-   times.forEach(other=>other.setAttribute('aria-pressed',String(other===btn)));
-   document.getElementById('chosen').textContent='בחרתם בשעה '+btn.textContent;
  }));
 })();
 
@@ -49,13 +47,3 @@
   });
   mobile.addEventListener('change', close);
 })();
-
-// Leave an already-painted photo undisturbed on a warm load.
-const portrait = document.querySelector('.scene img');
-if (!portrait.complete && portrait.decode && (window.bookEasyFullMotion || matchMedia('(prefers-reduced-motion: no-preference)')).matches) {
-  portrait.setAttribute('data-loading', '');
-  portrait.decode().then(() => {
-    portrait.setAttribute('data-loaded', '');
-    portrait.removeAttribute('data-loading');
-  }).catch(() => portrait.removeAttribute('data-loading'));
-}

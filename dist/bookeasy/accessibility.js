@@ -2,6 +2,18 @@
 (() => {
   'use strict';
   const root = document.documentElement;
+  // WebKit can match :focus-visible after touch on editable fields and dialogs.
+  // Preserve DOM focus, Tab order and keyboard navigation through re-renders.
+  const pointer = () => root.setAttribute('data-be-pointer','');
+  addEventListener('pointerdown', pointer, true);
+  if (!window.PointerEvent) {
+    addEventListener('touchstart', pointer, {capture:true,passive:true});
+    addEventListener('mousedown', pointer, true);
+  }
+  addEventListener('keydown', e => {
+    if (!['Shift','Control','Meta','Alt'].includes(e.key)) root.removeAttribute('data-be-pointer');
+  }, true);
+  addEventListener('pageshow', () => root.removeAttribute('data-be-pointer'));
   const key = 'bookeasy.access.v1';
   const colors = {original:'רגיל', dark:'כהה', light:'בהיר', strong:'מוגבר', gray:'מונוכרום'};
   const switches = {keyboard:'ניווט מקלדת מודגש', links:'הדגשת קישורים', font:'גופן קריא', spacing:'ריווח טקסט', motion:'הפחתת תנועה'};
@@ -307,7 +319,7 @@
     const maxTop = Math.max(4,height - rect.height - 18);
     const start = Math.round(Math.min(maxTop,height * .64));
     const controls = 'a,button,input,select,textarea,label,summary,[tabindex="0"],[role="button"],.demo-guide';
-    const protectedRects = [...document.querySelectorAll('.demo-guide,:focus:not(body,main,#be-access-toggle)')]
+    const protectedRects = [...document.querySelectorAll('.demo-guide,.canvas .phone,.samplePage,:focus:not(body,main,#be-access-toggle)')]
       .map(element => element.getBoundingClientRect()).filter(r => r.width && r.height && r.left < rect.right);
     // A Range gives the bounds of the actual text lines, not their full-width containers.
     const range = document.createRange();

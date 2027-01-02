@@ -1,0 +1,43 @@
+/* The original overlapping swatches, using the demo's own brand tokens.
+   The plan directory uses BookEasy's three plan colors. */
+:is(.be-join,.be-demo-fit) .be-palette {
+  --disc:31px;
+  display:flex;direction:ltr;align-items:center;flex:none;
+  padding:0 0 0 calc(var(--disc) / 3);transform:rotate(-9deg);
+  pointer-events:none;
+}
+:is(.be-join,.be-demo-fit) .be-palette i {
+  display:block;box-sizing:border-box;border-radius:50%;
+  width:var(--disc);height:var(--disc);margin-left:calc(var(--disc) / -3);
+  border:2px solid white;box-shadow:0 1px 4px #14202b38;background:var(--tint,#dca537);
+}
+:is(.be-join,.be-demo-fit) .be-palette i:nth-child(2) {
+  background:var(--metal,#234e82);transform:translateY(-15%);
+}
+:is(.be-join,.be-demo-fit) .be-palette i:last-child {background:var(--ki,#202123)}
+html[data-tone]:not([data-tone=""]) .be-palette i:nth-child(2) {
+  background:color-mix(in srgb,var(--ki) 54%,var(--tint));
+}
+.be-yours {color:var(--metal,#234e82);font-weight:inherit}
+@media(max-width:940px) {
+  .be-join:not([data-tier="bookeasy"]) .be-palette {display:none}
+  .be-demo-fit {
+    display:flex;align-items:center;justify-content:center;gap:9px;
+    font-size:clamp(14px,3.85vw,17px);font-weight:800;
+  }
+  .be-demo-fit .be-palette,.be-join[data-tier="bookeasy"] .be-palette {
+    --disc:clamp(21px,6.2vw,27px);
+  }
+}
+@media(max-width:580px) {
+  .be-signup .be-join[data-tier="bookeasy"] .be-copy {width:auto;flex:1 1 65%}
+  .be-signup .be-join[data-tier="bookeasy"] .be-ribbon {column-gap:9px}
+  .be-signup .be-join[data-tier="bookeasy"] .be-action {margin-inline:auto}
+}
+@media (max-width:940px) {
+  .be-demo-fit {font-size:clamp(14px,3.6vw,17px);gap:8px}
+  .be-demo-fit > span:last-child {max-width:22em}
+}
+@media (max-width:379px) {
+  .be-demo-fit > span:last-child {max-width:14em}
+}

@@ -1,0 +1,15 @@
+.dk-inside .pay-head,.dk-inside .pay-links,.pay-history div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pay-head b{font-size:15px;color:#243f73}
+.pay-facts,.pay-history{font-size:16px;line-height:1.5}
+.dk-inside p.pay-notice{color:#384764;font-size:15px;border-top:1px solid #d7ddea;padding-top:9px}
+.dk-inside .pay-actions{display:grid;gap:8px}
+.desk .dk-inside .pay-actions button{min-height:46px;font-size:16px}
+.desk .dk-inside .pay-actions .pay-danger{color:#892925;border-color:#c09e9a}
+.desk .dk-inside .pay-links button,.desk .pay-actions .pay-text{background:white;color:#263f74;border:0;padding-inline:3px;text-decoration:underline;text-underline-offset:4px}
+.pay-history summary{cursor:pointer;font-weight:600;line-height:44px}
+.pay-history summary:focus-visible{outline:3px solid #613b19;outline-offset:2px}
+.pay-history div{padding:9px 0;border-top:1px solid #d6ddea}
+.pay-history time{font-size:14px;color:#45536a}
+.desk .dk-inside .pay-links button{font-size:15px}
+@media(max-width:410px){.dk-modal[open]:has(.pay-actions){padding:15px}.dk-inside:has(.pay-actions){gap:8px}}
+

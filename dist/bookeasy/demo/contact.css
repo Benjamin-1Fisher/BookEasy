@@ -148,3 +148,8 @@
 }
 /* Reserve all rows before the first extra time becomes interactive. */
 #booking .week-extra, #booking .week-extra > div { transition:none }
+/* Keep the step hint clear of the taller portrait buttons on tablets. */
+@media (min-width:640px) and (max-width:919px) {
+  #booking.demo-booking [data-staff].booking-staff { margin-block-start:8px; }
+  #booking.demo-booking [data-staff] h2 { min-block-size:48px; display:flex; align-items:center; }
+}

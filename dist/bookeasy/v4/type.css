@@ -1,0 +1,9 @@
+@font-face{font-family:KavSans;src:url(/bookeasy/fonts/heebo-latin.woff2) format("woff2");font-weight:100 900;font-display:swap}
+.plans .plan h3,.hub .offers button{font-family:KavSans,Arial,sans-serif;direction:ltr;unicode-bidi:isolate;font-weight:550;letter-spacing:-.035em;line-height:1.17}
+.plans .plan h3{font-size:clamp(33px,3.25vw,52px)}
+.plans .plan-top>div{align-items:baseline;column-gap:16px}
+.plans .plan-top p{font-size:clamp(16px,1.2vw,20px)}
+.hub .offers button{font-size:17px;letter-spacing:-.015em}
+.hub .offers button[aria-pressed=true]{background:#182627;color:#fff;border-color:#182627}
+#team-desk{display:inline-flex;background:#17272b;padding:11px 22px;color:#fff;border-radius:30px;text-decoration:none;align-items:center;min-height:48px}
+@media(max-width:355px){.plans .plan-top>div{display:block}.plans .plan-top h3{font-size:32px}}
