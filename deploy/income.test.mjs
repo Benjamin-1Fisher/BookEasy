@@ -93,3 +93,97 @@ test("Hebrew CSV quotes and neutralizes cells, excludes customers and audit reas
     assert.equal(incomeCsv(report(db, "2026"), true).split("\r\n").length, 14);
   }
 });
+
+function apply(db, action, fields = {}) {
+  const booking = db.bookings[0];
+  recordPayment(db, { businessId: "client", bookingId: booking.id, bookingUpdatedAt: booking.updatedAt,
+    revision: db.paymentLog?.length ?? 0, action, ...fields }, now);
+}
+
+test("one-tap completion uses Jerusalem today, never reprices, rejects repeats and preserves prepayments", () => {
+  const db = store({ ...item, date: "2026-12-29" });
+  apply(db, "completePaid");
+  assert.equal(db.bookings[0].status, "completed");
+  assert.equal(db.paymentLog[0].paidOn, "2027-01-01");
+  assert.equal(report(db, "2027-01").total.net, 9995);
+  assert.equal(report(db, "2026-12").total.net, 0);
+  assert.throws(() => apply(db, "completePaid"));
+  assert.throws(() => apply(db, "completeOnly"));
+  assert.throws(() => apply(db, "void", { reason: "  " }));
+  apply(db, "void", { reason: "סומן בטעות" });
+  assert.equal(report(db, "2026-12").total.unpaid.count, 1);
+  assert.equal(report(db, "2027-01").total.refunds.count, 0);
+  assert.equal(db.paymentLog.length, 2);
+  const prepaid = store({ ...item });
+  recordPayment(prepaid, change, now);
+  apply(prepaid, "completePaid");
+  assert.equal(prepaid.bookings[0].status, "completed");
+  assert.equal(prepaid.paymentLog.length, 1);
+  assert.equal(report(prepaid, "2026-12").total.net, 9995);
+  assert.equal(report(prepaid, "2027-01").total.net, 0);
+});
+
+test("unpaid, missing quote and future appointments never invent revenue", () => {
+  const legacy = store({ ...item, price: undefined });
+  assert.throws(() => apply(legacy, "completePaid"));
+  assert.equal(legacy.bookings[0].status, "confirmed");
+  assert.equal(legacy.paymentLog, undefined);
+  apply(legacy, "completePaid", { agorot: 8050 });
+  assert.equal(report(legacy, "2027").total.net, 8050);
+  const db = store({ ...item });
+  apply(db, "completeOnly");
+  assert.equal(db.bookings[0].status, "completed");
+  assert.equal(report(db, "2027").total.unpaid.count, 1);
+  assert.equal(report(db, "2027").total.net, 0);
+  const future = store({ ...item, date: "2027-01-02" });
+  for (const action of ["completePaid", "completeOnly"]) assert.throws(() => apply(future, action));
+  assert.equal(report(future, "2027").total.expected.count, 1);
+  apply(future, "cancel");
+  const totals = report(future, "2027").total;
+  assert.deepEqual([totals.expected.count, totals.net, totals.unpaid.count, totals.cancelled], [0, 0, 0, 1]);
+});
+
+test("a refund across years retains the original gross, reports a numeric negative net and can be corrected", () => {
+  const db = store({ ...item });
+  recordPayment(db, change, now);
+  assert.throws(() => apply(db, "cancel"));
+  for (const refundedOn of [undefined, "2026-12-30", "2027-01-02"]) {
+    assert.throws(() => apply(db, "cancel", { disposition: "refund", refundedOn }));
+  }
+  assert.equal(db.bookings[0].status, "confirmed");
+  apply(db, "cancel", { disposition: "keep" });
+  assert.equal(report(db, "2026-12").total.paid.count, 1);
+  assert.equal(report(db, "2027").total.cancelled, 1);
+  apply(db, "refund", { refundedOn: "2027-01-01" });
+  assert.throws(() => apply(db, "refund", { refundedOn: "2027-01-01" }));
+  const jan = report(db, "2027-01");
+  assert.equal(jan.total.refunds.agorot, 9995);
+  assert.equal(jan.months[0].net, -9995);
+  assert.equal(jan.total.net, -9995);
+  assert.equal(jan.total.paid.count, 0);
+  assert.equal(report(db, "2026").total.net, 9995);
+  for (const monthly of [true, false]) assert.match(incomeCsv(jan, monthly), /,-99\.95\r\n/);
+  assert.throws(() => apply(db, "reverseRefund"));
+  apply(db, "reverseRefund", { reason: "למעשה לא הוחזר" });
+  assert.equal(report(db, "2027").total.refunds.count, 0);
+  assert.equal(report(db, "2026").total.net, 9995);
+  assert.deepEqual(db.paymentLog.map(e => e.action), ["paid", "retained", "refund", "reverseRefund"]);
+});
+
+test("reactivating and collecting again preserves closed cycles and original worker totals", () => {
+  const db = store({ ...item });
+  recordPayment(db, change, now);
+  apply(db, "cancel", { disposition: "refund", refundedOn: "2027-01-01" });
+  Object.assign(db.bookings[0], { status: "confirmed", staffId: "b", staffName: "אורי" });
+  db.services = [];
+  assert.equal(report(db, "2027", "b").total.expected.count, 1);
+  apply(db, "completePaid");
+  assert.equal(report(db, "2026", "a").total.net, 9995);
+  assert.equal(report(db, "2027", "a").total.net, -9995);
+  assert.equal(report(db, "2027", "b").total.net, 9995);
+  const jan = report(db, "2027-01");
+  assert.equal(jan.total.net, 0);
+  assert.equal(jan.rows.length, 2);
+  assert.equal(jan.rows.find(r => r.archived).service, "תספורת");
+  assert.equal(jan.total.cancelled, 0);
+});

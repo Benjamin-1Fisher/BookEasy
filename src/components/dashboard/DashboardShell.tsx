@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import type { IncomeReport, IncomeRow } from "@/lib/income";
+import { PaymentDialog } from "./PaymentDialog";
 import { IncomeTab } from "./IncomeTab";
 import { CalendarTab } from "./CalendarTab";
 import { StaffTab } from "./StaffTab";
@@ -225,10 +227,10 @@ export function DashboardShell({ initialData, clientMode }: DashboardShellProps)
 
           {clientMode && activeTab === "income" && <IncomeTab businessId={business.id} />}
 
-          {activeTab === "calendar" && <CalendarTab business={business} />}
+          {activeTab === "calendar" && <CalendarTab business={business} changed={refreshSummary} />}
 
           {activeTab === "bookings" ? (
-            <BookingsTab business={business}
+            <BookingsTab business={business} cancelInLedger={clientMode ? refreshSummary : undefined}
               bookings={bookings}
               services={services}
               onStatusChange={async (id, status) => {
@@ -384,6 +386,7 @@ function OverviewTab({
 }
 
 function BookingsTab({
+  cancelInLedger,
   business,
   bookings,
   services,
@@ -392,11 +395,28 @@ function BookingsTab({
   bookings: Booking[];
   services: Service[];
   business: Business;
+  cancelInLedger?: () => Promise<void>;
   onStatusChange: (id: string, status: BookingStatus) => Promise<void>;
 }) {
   const [filter, setFilter] = useState<"upcoming" | "past" | "all">("upcoming");
   const today = todayKey();
   const [staffId, setStaffId] = useState("");
+  const [cancelling, setCancelling] = useState<{ row: IncomeRow; today: string }>();
+  const [notice, setNotice] = useState("");
+  async function change(booking: Booking, status: BookingStatus) {
+    setNotice("");
+    if (!cancelInLedger || status !== "cancelled") return onStatusChange(booking.id, status);
+    try {
+      const response = await fetch("/api/admin/income?businessId=client&period=" + booking.date.slice(0, 7), { cache: "no-store" });
+      if (!response.ok) throw new Error();
+      const report: IncomeReport = await response.json();
+      const row = report.rows.find(item => item.id === booking.id && !item.archived);
+      if (!row || row.status === "cancelled") throw new Error();
+      setCancelling({row, today: report.today});
+    } catch {
+      setNotice("לא ניתן לאמת את מצב התשלום. רעננו את ההזמנות");
+    }
+  }
   const filteredBookings = bookings.filter((booking) => {
     if (staffId && booking.staffId !== staffId) return false;
     if (filter === "upcoming") {
@@ -410,6 +430,12 @@ function BookingsTab({
 
   return (
     <Panel title="ניהול הזמנות" icon={ClipboardList}>
+      {notice && <p role="status">{notice}</p>}
+      {cancelling && <PaymentDialog {...cancelling} mode="cancel" close={message => {
+        setCancelling(undefined);
+        if (message) setNotice(message);
+        void cancelInLedger?.().catch(() => setNotice("רעננו את ההזמנות"));
+      }} />}
       {business.staff?.length ? (
         <select className="focus-ring mb-4 max-w-full rounded-lg border border-line bg-white p-3" aria-label="סינון לפי עובד"
           value={staffId} onChange={event => setStaffId(event.target.value)}>
@@ -468,7 +494,7 @@ function BookingsTab({
                       <select
                         aria-label={`סטטוס הזמנה של ${booking.customerName}, ${booking.date} בשעה ${booking.startTime}`}
                         value={booking.status}
-                        onChange={(event) => onStatusChange(booking.id, event.target.value as BookingStatus)}
+                        onChange={(event) => change(booking, event.target.value as BookingStatus)}
                         className="focus-ring rounded-[8px] border border-line bg-white px-3 py-2 font-bold"
                       >
                         {Object.entries(bookingStatusLabels)

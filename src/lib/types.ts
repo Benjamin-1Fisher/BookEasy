@@ -114,7 +114,11 @@ export type PaymentEntry = {
   staffId?: string;
   staffName?: string;
   serviceName: string;
-} & ({ action: "paid"; paidOn: string; agorot: number } | { action: "void" });
+} & (
+  | { action: "paid" | "retained" | "reverseRefund"; paidOn: string; agorot: number }
+  | { action: "refund"; paidOn: string; refundedOn: string; agorot: number }
+  | { action: "void" }
+);
 
 export type BookeasyStore = {
   paymentLog?: PaymentEntry[];

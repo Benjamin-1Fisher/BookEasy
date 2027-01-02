@@ -81,6 +81,116 @@ function exampleHistory(template, today) {
   }
 }
 
+// A separate installation with a saved payment before the first staff member was added.
+async function checkDay(template, today, futureDate) {
+  env.CLIENT_DB = resolve(dir, "day.sqlite");
+  const { staff, ...solo } = config;
+  writeFileSync(env.CLIENT_CONFIG, JSON.stringify(solo));
+  await start();
+  assert.equal((await (await report()).json()).total.net, 0);
+  await stop();
+  const db = new DatabaseSync(env.CLIENT_DB);
+  try {
+    const data = JSON.parse(db.prepare("SELECT data FROM business").get().data);
+    const add = (id, customerName, hour, price, date = today) => {
+      const start = String(hour).padStart(2, "0");
+      data.bookings.push({ ...template, id, date, customerName, price, staffName: undefined, staffId: undefined,
+        startTime: start + ":00", endTime: start + ":45", serviceId: "service-0", status: "confirmed" });
+    };
+    add("day", "בדיקת יום", 9, 93.55);
+    add("future", "בדיקת צפי", 9, 90, futureDate);
+    if (process.env.CHECK_INCOME_BROWSER === "1") {
+      for (const [i, width] of [390, 1440].entries()) {
+        const hour = 10 + i * 4;
+        add("quick" + width, "מהיר " + width, hour, 110);
+        add("legacy" + width, "ישן " + width, hour + 1, undefined);
+        add("cancel" + width, "ביטול " + width, hour + 2, 91);
+        add("advance" + width, "מראש " + width, hour + 3, 100);
+        add("only" + width, "ללא " + width, 18 + i, 80);
+      }
+    }
+    db.prepare("UPDATE business SET data=? WHERE id=1").run(JSON.stringify(data));
+  } finally {
+    db.close();
+  }
+  await start();
+  const calendar = "/api/admin/calendar?businessId=client&date=" + today;
+  const day = async () => (await request(calendar, { headers: auth })).json();
+  const row = async id => (await day()).rows.find(r => r.id === id);
+  const command = (r, action, patch) => ({ action, businessId: "client", bookingId: r.id,
+    bookingUpdatedAt: r.updatedAt, revision: r.history.length, ...patch });
+  assert.equal((await request(calendar)).status, 401);
+  const quick = command((await row("day")).payment, "completePaid");
+  assert.equal((await write(quick, {})).status, 401);
+  assert.equal((await write(quick, auth)).status, 403);
+  assert.equal((await write({ ...quick, businessId: "foreign" })).status, 400);
+  assert.equal((await write({ ...quick, bookingId: "unknown" })).status, 409);
+  assert.equal((await write({ ...quick, agorot: 100 })).status, 409);
+  assert.equal((await row("day")).status, "confirmed");
+  assert.deepEqual((await Promise.all([write(quick), write(quick)])).map(r => r.status).sort(), [200, 409]);
+  const paid = (await row("day")).payment;
+  assert.equal(paid.status, "completed");
+  assert.equal(paid.paidOn, today);
+  assert.equal(paid.amount, 9355);
+  assert.equal(paid.history.length, 1);
+  assert.equal((await (await report()).json()).total.net, 9355);
+  const legacyCancel = await write({ status: "cancelled" }, trusted, "/api/admin/bookings/day", "PATCH");
+  assert.equal(legacyCancel.status, 400);
+  assert.equal((await write(command(paid, "cancel"))).status, 409);
+  assert.deepEqual((await row("day")).payment, paid);
+
+  const team = { businessId: "client", revision: 0, staff };
+  assert.equal((await write(team, trusted, "/api/admin/staff", "PUT")).status, 200);
+  assert.equal((await row("day")).staffId, "one");
+  assert.equal((await (await report("&staffId=~")).json()).total.net, 9355);
+  const remove = { ...team, revision: 1, staff: [staff[1]] };
+  assert.equal((await write(remove, trusted, "/api/admin/staff", "PUT")).status, 400);
+  const refund = command(paid, "cancel", { disposition: "refund", refundedOn: today });
+  assert.equal((await write({ ...refund, refundedOn: "2027-02-29" })).status, 400);
+  assert.deepEqual((await Promise.all([write(refund), write(refund)])).map(r => r.status).sort(), [200, 409]);
+  assert.equal(await row("day"), undefined);
+  const dayAmounts = (await day()).cash;
+  assert.deepEqual(dayAmounts, [{ workerId: "~", received: 9355, refunded: 9355 }]);
+  const current = await (await report()).json();
+  assert.equal(current.total.net, 0);
+  assert.equal(current.total.refunds.count, 1);
+  assert.equal(current.total.paid.count, 1);
+  const backup = execFileSync(process.execPath, ["deploy/backup.mjs"], { env });
+  const refunded = current.rows.find(r => r.id === "day");
+  assert.equal((await write(command(refunded, "reverseRefund"))).status, 409);
+  assert.equal((await write(command(refunded, "reverseRefund", { reason: "בדיקה" }))).status, 200);
+  assert.equal((await (await report()).json()).total.net, 9355);
+  await stop();
+  execFileSync(process.execPath, ["deploy/restore.mjs"], { env, input: backup });
+  await start();
+  assert.deepEqual((await (await report()).json()).rows.find(r => r.id === "day"), refunded);
+
+  const future = async () => (await (await report("&period=" + futureDate.slice(0, 7))).json())
+    .rows.find(r => r.id === "future" && !r.archived);
+  assert.equal((await future()).category, "expected");
+  assert.equal((await write(command(await future(), "completePaid"))).status, 409);
+  assert.equal((await write(command(await future(), "cancel"))).status, 200);
+  assert.equal((await future()).category, "cancelled");
+  const restoreBooking = () => write({ status: "confirmed" }, trusted, "/api/admin/bookings/future", "PATCH");
+  assert.equal((await restoreBooking()).status, 200);
+  assert.equal((await write(command(await future(), "paid", { agorot: 9000, paidOn: today }))).status, 200);
+  assert.equal((await write(command(await future(), "cancel", { disposition: "refund", refundedOn: today }))).status, 200);
+  assert.equal((await restoreBooking()).status, 200);
+  assert.equal((await future()).category, "expected");
+  assert.equal((await future()).history.length, 2);
+  assert.equal((await write(command(await future(), "cancel"))).status, 200);
+  if (process.env.CHECK_INCOME_BROWSER === "1") {
+    const { checkDayBrowser } = await import("./income.browser.mjs");
+    await checkDayBrowser(origin, env.OWNER_PASSWORD, today);
+  }
+  const service = "/api/admin/services/service-0";
+  const deleted = await request(service, { method: "DELETE", headers: trusted });
+  assert.equal((await deleted.json()).deleted, true);
+  assert.deepEqual((await (await report()).json()).rows.find(r => r.id === "day"), refunded);
+  await stop();
+  console.log("Atomic day actions, cancellation guard, refund backup, reactivation, staff assignment and service removal passed");
+}
+
 try {
   await start();
   const today = localMinute(new Date()).slice(0, 10);
@@ -155,6 +265,7 @@ try {
     await checkIncome(origin, env.OWNER_PASSWORD, today, date);
     await stop();
   }
+  await checkDay(booking, today, date);
   await start(false);
   assert.equal((await report()).status, 404);
   assert.equal((await write(payment)).status, 404);

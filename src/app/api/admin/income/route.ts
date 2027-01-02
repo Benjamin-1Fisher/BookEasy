@@ -53,10 +53,16 @@ const base = {
   bookingUpdatedAt: z.string().min(1).max(60),
   reason: z.string().trim().min(1).max(200).optional(),
 };
+const localDate = z.iso.date().refine(date => date >= "1000-01-01");
 const change = z.discriminatedUnion("action", [
   z.strictObject({ ...base, action: z.literal("paid"), agorot: z.number().int().min(0).max(1000000),
-    paidOn: z.iso.date().refine(date => date >= "1000-01-01") }),
+    paidOn: localDate }),
   z.strictObject({ ...base, action: z.literal("void") }),
+  z.strictObject({ ...base, action: z.literal("completeOnly") }),
+  z.strictObject({ ...base, action: z.literal("completePaid"), agorot: z.number().int().positive().max(1000000).optional() }),
+  z.strictObject({ ...base, action: z.literal("cancel"), disposition: z.enum(["keep", "refund"]).optional(), refundedOn: localDate.optional() }),
+  z.strictObject({ ...base, action: z.literal("refund"), refundedOn: localDate }),
+  z.strictObject({ ...base, action: z.literal("reverseRefund") }),
 ]);
 
 export async function POST(request: Request) {

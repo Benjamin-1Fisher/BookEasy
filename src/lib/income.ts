@@ -6,7 +6,13 @@ export type PaymentChange = {
   revision: number;
   bookingUpdatedAt: string;
   reason?: string;
-} & ({ action: "paid"; paidOn: string; agorot: number } | { action: "void" });
+} & (
+  | { action: "paid"; paidOn: string; agorot: number }
+  | { action: "void" | "reverseRefund" | "completeOnly" }
+  | { action: "completePaid"; agorot?: number }
+  | { action: "cancel"; disposition?: "keep" | "refund"; refundedOn?: string }
+  | { action: "refund"; refundedOn: string }
+);
 
 export class PaymentError extends Error {}
 
@@ -29,9 +35,21 @@ function serviceName(store: BookeasyStore, booking: Booking) {
   return store.services.find(s => s.businessId === booking.businessId && s.id === booking.serviceId)?.name ?? "שירות שהוסר";
 }
 
+export function isPaid(entry?: PaymentEntry) {
+  return entry && entry.action !== "void" && entry.action !== "refund" ? entry : null;
+}
+
+// The legacy status API must not silently cancel a paid booking. The owner must
+// choose the disposition of the money in the same transaction as the cancellation.
+export function requireCancellationChoice(store: BookeasyStore, booking: Booking) {
+  if (booking.status !== "cancelled") return;
+  const last = store.paymentLog?.findLast(e => e.bookingId === booking.id && e.businessId === booking.businessId);
+  if (isPaid(last)) throw new PaymentError("יש לבחור מה קרה לתשלום בעת ביטול התור");
+}
+
 // Called under the installation's existing BEGIN IMMEDIATE write lock.
 export function recordPayment(store: BookeasyStore, change: PaymentChange, now = new Date()) {
-  const { businessId, bookingId, reason } = change;
+  const { businessId, bookingId, reason, action } = change;
   const booking = store.bookings.find(b => b.businessId === businessId && b.id === bookingId);
   if (!booking || store.businesses.length !== 1 || store.businesses[0].id !== businessId) {
     throw new PaymentError("התור לא נמצא בעסק");
@@ -39,38 +57,78 @@ export function recordPayment(store: BookeasyStore, change: PaymentChange, now =
   const log = store.paymentLog ?? [];
   const history = log.filter(e => e.bookingId === bookingId && e.businessId === businessId);
   const last = history.at(-1);
+  const active = isPaid(last);
   if (change.revision !== history.length || booking.updatedAt !== change.bookingUpdatedAt) {
-    throw new PaymentError("פרטי התור השתנו. רעננו את הדוח לפני שמירה נוספת");
+    throw new PaymentError("פרטי התור השתנו. רעננו לפני שמירה נוספת");
   }
-  if (last && !reason?.trim()) throw new PaymentError("יש לציין סיבה לתיקון");
+  const today = localMinute(now).slice(0, 10);
+  const cancelled = booking.status === "cancelled";
+  const stamp = now.toISOString();
+  const snapshot = active ?? (action === "reverseRefund" ? last : undefined);
   const detail = {
-    businessId, bookingId, reason, recordedAt: now.toISOString(), actor: "owner" as const,
-    staffId: last ? last.staffId : booking.staffId, staffName: last ? last.staffName : booking.staffName,
-    serviceName: last?.serviceName ?? serviceName(store, booking),
+    businessId, bookingId, reason, recordedAt: stamp, actor: "owner" as const,
+    staffId: snapshot ? snapshot.staffId : booking.staffId, staffName: snapshot ? snapshot.staffName : booking.staffName,
+    serviceName: snapshot?.serviceName ?? serviceName(store, booking),
   };
-  if (change.action === "void") {
-    if (last?.action !== "paid") throw new PaymentError("אין רישום תשלום פעיל");
-    log.push({ ...detail, action: "void" });
+  if ((action === "void" || action === "reverseRefund" || (action === "paid" && last)) && !reason?.trim()) {
+    throw new PaymentError("יש לציין סיבה לתיקון");
+  }
+  if (action === "void") {
+    if (!active) throw new PaymentError("אין רישום תשלום פעיל");
+    log.push({ ...detail, action });
+  } else if (action === "reverseRefund") {
+    if (last?.action !== "refund") throw new PaymentError("אין החזר פעיל");
+    log.push({ ...detail, action, paidOn: last.paidOn, agorot: last.agorot });
+  } else if (action === "cancel" || action === "refund") {
+    if (cancelled !== (action === "refund")) throw new PaymentError("מצב התור השתנה");
+    const disposition = action === "cancel" ? change.disposition : "refund";
+    if (active) {
+      const { paidOn, agorot } = active;
+      if (disposition === "refund") {
+        const date = change.refundedOn;
+        if (!date || date < paidOn || date > today) throw new PaymentError("בחרו תאריך החזר בין התשלום להיום");
+        log.push({ ...detail, action: "refund", paidOn, agorot, refundedOn: date });
+      } else if (disposition === "keep" && !change.refundedOn) {
+        log.push({ ...detail, action: "retained", paidOn, agorot });
+      } else throw new PaymentError("בחרו מה קרה לתשלום");
+    } else if (disposition || change.refundedOn) throw new PaymentError("אין תשלום פעיל בתור הזה");
+    booking.status = "cancelled";
+    booking.updatedAt = stamp;
   } else {
-    if (booking.status === "cancelled" && last?.action !== "paid") throw new PaymentError("התור בוטל");
-    const { paidOn, agorot } = change;
-    if (paidOn > localMinute(now).slice(0, 10)) throw new PaymentError("תאריך התשלום אינו יכול להיות בעתיד");
-    const quote = quoteAgorot(booking);
-    if (quote !== null ? agorot !== quote : agorot <= 0) throw new PaymentError("יש לרשום את מלוא המחיר שסוכם");
-    if (last?.action === "paid" && last.agorot === agorot && last.paidOn === paidOn) {
-      throw new PaymentError("התשלום כבר נרשם כך");
+    if (cancelled && !(action === "paid" && active)) throw new PaymentError("התור בוטל");
+    if (action !== "paid" && booking.date > today) throw new PaymentError("לא ניתן לסיים תור מיום עתידי");
+    if (action === "completeOnly" && (active || booking.status === "completed")) {
+      throw new PaymentError("בדקו את מצב התור והתשלום");
     }
-    log.push({ ...detail, action: "paid", paidOn, agorot });
+    if (action === "paid" || (action === "completePaid" && !active)) {
+      const quote = quoteAgorot(booking);
+      const paidOn = action === "paid" ? change.paidOn : today;
+      const agorot = change.agorot ?? quote;
+      if (paidOn > today) throw new PaymentError("תאריך התשלום אינו יכול להיות בעתיד");
+      if (agorot === null || (quote !== null ? agorot !== quote : agorot <= 0)) {
+        throw new PaymentError("יש לרשום את מלוא המחיר שסוכם");
+      }
+      if (active && active.agorot === agorot && active.paidOn === paidOn) throw new PaymentError("התשלום כבר נרשם כך");
+      log.push({ ...detail, action: "paid", paidOn, agorot });
+    }
+    if (action !== "paid") {
+      if (active && booking.status === "completed") throw new PaymentError("התור כבר הושלם ושולם");
+      booking.status = "completed";
+      booking.updatedAt = stamp;
+    }
   }
   store.paymentLog = log;
 }
 
 export const incomeLabels = {
   paid: "שולם", expected: "צפוי", unpaid: "לא שולם", cancelled: "בוטל",
-  elsewhere: "שולם בתקופה אחרת",
+  elsewhere: "שולם בתקופה אחרת", refunded: "הוחזר במלואו",
 };
 
-type Row = {
+export type IncomeRow = {
+  archived: boolean;
+  workerId: string;
+  refundedOn: string | null;
   id: string;
   date: string;
   time: string;
@@ -88,7 +146,7 @@ type Row = {
 
 function totals() {
   const group = () => ({ count: 0, agorot: 0, unknown: 0 });
-  return { paid: group(), unpaid: group(), expected: group(), cancelled: 0 };
+  return { paid: group(), refunds: group(), net: 0, unpaid: group(), expected: group(), cancelled: 0 };
 }
 
 export function incomeReport(store: BookeasyStore, businessId: string, period: string, staffId = "", now = new Date()) {
@@ -108,44 +166,65 @@ export function incomeReport(store: BookeasyStore, businessId: string, period: s
     histories.set(entry.bookingId, entries);
   }
   const workers = new Map(business.staff?.map(member => [member.id, member.name]));
-  const rows: Row[] = [];
+  const rows: IncomeRow[] = [];
+  function buckets(date: string) {
+    if (!date.startsWith(year + "-")) return [];
+    const month = months[Number(date.slice(5, 7)) - 1];
+    if (!month) return [];
+    return date.startsWith(period) ? [month, total] : [month];
+  }
   for (const booking of store.bookings) {
     if (booking.businessId !== businessId) continue;
     const history = histories.get(booking.id) ?? [];
     const last = history.at(-1);
-    const paid = last?.action === "paid" ? last : null;
-    const workerId = (paid ? paid.staffId : booking.staffId) ?? "~";
-    const worker = (paid ? paid.staffName : booking.staffName) ?? workers.get(workerId) ?? "ללא שיוך";
-    if (!workers.has(workerId)) workers.set(workerId, worker);
-    if (staffId && workerId !== staffId) continue;
-
-    const quote = quoteAgorot(booking);
-    const cancelled = booking.status === "cancelled";
-    const future = booking.status !== "completed" && booking.date + " " + booking.startTime > current;
-    const category = paid ? "paid" : cancelled ? "cancelled" : future ? "expected" : "unpaid";
-    const date = paid?.paidOn ?? booking.date;
-    const amount = paid?.agorot ?? quote;
-    // Money follows its payment date. Cancellations follow the appointment and never reverse money.
-    if (cancelled && booking.date.startsWith(year)) {
-      months[Number(booking.date.slice(5, 7)) - 1].cancelled++;
-      if (booking.date.startsWith(period)) total.cancelled++;
-    }
-    if (category !== "cancelled" && date.startsWith(year)) {
-      const month = months[Number(date.slice(5, 7)) - 1];
-      for (const bucket of date.startsWith(period) ? [month, total] : [month]) {
-        bucket[category].count++;
-        if (amount === null) bucket[category].unknown++;
-        else bucket[category].agorot += amount;
+    // A refund closes one payment cycle. Restoring the appointment and paying
+    // again must not overwrite that cycle's gross receipt or refund.
+    const refunds = history.filter((e, index) => e.action === "refund" && history[index + 1]?.action !== "reverseRefund");
+    const cycles: (PaymentEntry | null)[] = [...refunds];
+    if (last?.action !== "refund" || booking.status !== "cancelled") cycles.push(isPaid(last));
+    for (const [index, payment] of cycles.entries()) {
+      if (payment?.action === "void") continue;
+      const archived = index !== cycles.length - 1;
+      const workerId = (payment ? payment.staffId : booking.staffId) ?? "~";
+      const worker = (payment ? payment.staffName : booking.staffName) ?? workers.get(workerId) ?? "ללא שיוך";
+      if (!workers.has(workerId)) workers.set(workerId, worker);
+      if (staffId && workerId !== staffId) continue;
+      const quote = quoteAgorot(booking);
+      const cancelled = booking.status === "cancelled";
+      const future = booking.status !== "completed" && booking.date + " " + booking.startTime > current;
+      const refundedOn = payment?.action === "refund" ? payment.refundedOn : null;
+      const paidOn = payment?.paidOn ?? null;
+      const amount = payment?.agorot ?? quote;
+      if (cancelled && !archived) for (const bucket of buckets(booking.date)) bucket.cancelled++;
+      if (payment) {
+        for (const bucket of buckets(payment.paidOn)) {
+          bucket.paid.count++;
+          bucket.paid.agorot += payment.agorot;
+          bucket.net += payment.agorot;
+        }
+        if (refundedOn) for (const bucket of buckets(refundedOn)) {
+          bucket.refunds.count++;
+          bucket.refunds.agorot += payment.agorot;
+          bucket.net -= payment.agorot;
+        }
+      } else if (!cancelled) {
+        for (const bucket of buckets(booking.date)) {
+          const group = future ? bucket.expected : bucket.unpaid;
+          group.count++;
+          if (amount === null) group.unknown++;
+          else group.agorot += amount;
+        }
       }
+      const received = paidOn?.startsWith(period);
+      if (!received && !refundedOn?.startsWith(period) && (archived || !booking.date.startsWith(period))) continue;
+      const category = refundedOn ? "refunded" : received ? "paid" : paidOn ? "elsewhere"
+        : cancelled ? "cancelled" : future ? "expected" : "unpaid";
+      rows.push({
+        id: booking.id, archived, date: booking.date, time: booking.startTime, updatedAt: booking.updatedAt,
+        status: booking.status, category, workerId, worker, customer: booking.customerName,
+        service: payment?.serviceName ?? serviceName(store, booking), amount, quote, paidOn, refundedOn, history,
+      });
     }
-    // Keep a prepaid appointment findable in its service month, without double counting it.
-    if (!date.startsWith(period) && !booking.date.startsWith(period)) continue;
-    rows.push({
-      id: booking.id, date: booking.date, time: booking.startTime, updatedAt: booking.updatedAt,
-      status: booking.status, category: date.startsWith(period) ? category : "elsewhere",
-      worker, customer: booking.customerName, service: paid?.serviceName ?? serviceName(store, booking),
-      amount, quote, paidOn: paid?.paidOn ?? null, history,
-    });
   }
   if (staffId && !workers.has(staffId)) return null;
   rows.sort((a, b) => (b.paidOn ?? b.date).localeCompare(a.paidOn ?? a.date) || b.time.localeCompare(a.time));
@@ -168,16 +247,22 @@ export function incomeCsv(report: IncomeReport, monthly: boolean) {
   const money = (value: number | null) => value === null ? "" : (value / 100).toFixed(2);
   const lines = monthly ? [
     ["חודש", "שולם בש״ח", "תורים ששולמו", "צפוי בש״ח", "תורים צפויים", "ללא מחיר צפוי",
-      "לא שולם בש״ח", "תורים שלא שולמו", "ללא מחיר עבר", "ביטולים"],
+      "לא שולם בש״ח", "תורים שלא שולמו", "ללא מחיר עבר", "ביטולים", "החזרים", "נטו בש״ח"],
     ...report.months.map(m => [m.period, money(m.paid.agorot), m.paid.count, money(m.expected.agorot),
-      m.expected.count, m.expected.unknown, money(m.unpaid.agorot), m.unpaid.count, m.unpaid.unknown, m.cancelled]),
+      m.expected.count, m.expected.unknown, money(m.unpaid.agorot), m.unpaid.count, m.unpaid.unknown, m.cancelled, money(m.refunds.agorot), m.net / 100]),
   ] : [
     ["מזהה תור", "תאריך התור", "שעה", "שירות", "עובד", "מצב התור", "סיווג", "מחיר בהזמנה", "תאריך תשלום",
-      "שולם בתקופה", "צפוי בתקופה", "לא שולם בתקופה"],
+      "שולם בתקופה", "צפוי בתקופה", "לא שולם בתקופה", "תאריך החזר", "הוחזר בתקופה", "נטו בתקופה"],
     ...report.rows.map(r => [r.id, r.date, r.time, r.service, r.worker,
       ({ confirmed: "אושר", pending: "ממתין", cancelled: "בוטל", completed: "הושלם" })[r.status],
       incomeLabels[r.category], money(r.quote), r.paidOn ?? "",
-      ...["paid","expected","unpaid"].map(key => r.category === key ? money(r.amount) : "")]),
+      r.paidOn?.startsWith(report.period) ? money(r.amount) : "",
+      ...["expected","unpaid"].map(key => r.category === key ? money(r.amount) : ""),
+      r.refundedOn ?? "", r.refundedOn?.startsWith(report.period) ? money(r.amount) : "",
+      ((r.paidOn?.startsWith(report.period) ? r.amount ?? 0 : 0) -
+        (r.refundedOn?.startsWith(report.period) ? r.amount ?? 0 : 0)) / 100]),
   ];
-  return "\uFEFF" + lines.map(line => line.map(cell => csvCell(String(cell))).join(",")).join("\r\n") + "\r\n";
+  // Keep negative net amounts numeric. Only calculated amounts and counts are numbers.
+  const encode = (cell: string | number) => typeof cell === "number" ? String(cell) : csvCell(cell);
+  return "\uFEFF" + lines.map(line => line.map(encode).join(",")).join("\r\n") + "\r\n";
 }
