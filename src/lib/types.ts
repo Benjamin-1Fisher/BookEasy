@@ -104,7 +104,24 @@ export type User = {
   isActive: boolean;
 };
 
+// Append-only, private to the installation. Never serialize this with a public booking.
+export type PaymentEntry = {
+  businessId: string;
+  bookingId: string;
+  actor: "owner";
+  recordedAt: string;
+  reason?: string;
+  staffId?: string;
+  staffName?: string;
+  serviceName: string;
+} & (
+  | { action: "paid" | "retained" | "reverseRefund"; paidOn: string; agorot: number }
+  | { action: "refund"; paidOn: string; refundedOn: string; agorot: number }
+  | { action: "void" }
+);
+
 export type BookeasyStore = {
+  paymentLog?: PaymentEntry[];
   deploymentId?: string;
   businesses: Business[];
   services: Service[];

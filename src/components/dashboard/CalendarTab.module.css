@@ -110,3 +110,22 @@
 :global(html[data-be-large]) .date label { max-width: 100%; flex-basis: 100%; order: -1; }
 :global(html[data-be-large]) .diary output { grid-template-columns: 1fr; gap: .5rem; }
 :global(html[data-be-large]) .diary table { min-width: 16em; }
+
+.bookingInfo, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.bookingInfo { justify-content: space-between; }
+.bookingInfo details { min-width: 0; }
+.booked:has(.actions) th { vertical-align: top; }
+.actions { margin-top: .65rem; }
+.actions button { font-weight: 700; min-height: 44px; font-size: calc(.9rem * var(--be-type, 1)); padding-inline: .65rem; }
+.actions .finish { color: white; background: #203b54; border-color: #203b54; }
+.actions .finish:hover { background: #304e6a; }
+@container (min-width: 660px) {
+  .appointment { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 58%); gap: 1.25rem; align-items: center; }
+  .actions { justify-content: end; margin: 0; }
+  .bookingInfo { justify-content: start; gap: 1rem; }
+}
+.net { font-weight: 700; color: #203b54; margin-bottom: .65rem; }
+@container (max-width: 570px) {
+  .actions { gap: .35rem; }
+  .actions button { padding-inline: .52rem; flex-grow: 1; }
+}

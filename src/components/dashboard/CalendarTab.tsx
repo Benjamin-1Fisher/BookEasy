@@ -1,11 +1,13 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, CalendarDays, RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BusinessIcon } from "@/components/ui/BusinessIcon";
 import type { CalendarDay } from "@/lib/calendar";
 import { bookingStatusLabels, todayKey } from "@/lib/format";
 import type { Business } from "@/lib/types";
+import type { IncomeRow } from "@/lib/income";
+import { PaymentDialog, savePayment, type EditMode } from "./PaymentDialog";
 import styles from "./CalendarTab.module.css";
 
 const filters = { all: "כל היום", booked: "תורים", free: "שעות פנויות" } as const;
@@ -52,11 +54,14 @@ function useCalendar(businessId: string, date: string) {
     function whenVisible() {
       if (!document.hidden) void load();
     }
+    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("bookeasy-income") : null;
+    if (channel) channel.onmessage = load;
     void load();
     const timer = window.setInterval(whenVisible, 30000);
     window.addEventListener("focus", whenVisible);
     document.addEventListener("visibilitychange", whenVisible);
     return () => {
+      channel?.close();
       request?.abort();
       window.clearInterval(timer);
       window.removeEventListener("focus", whenVisible);
@@ -66,7 +71,12 @@ function useCalendar(businessId: string, date: string) {
   return { day: day?.date === (date || day?.today) ? day : undefined, error, reload: () => refresh(n => n + 1) };
 }
 
-function CalendarRow({ row, showStaff }: { row: Row; showStaff: boolean }) {
+type DayAction = EditMode | "completePaid" | "completeOnly";
+type Act = (row: IncomeRow, mode: DayAction) => void;
+
+function CalendarRow({ row, showStaff, act, busy, today }: {
+  row: Row; showStaff: boolean; act: Act; busy: boolean; today: string;
+}) {
   const time = <th scope="row"><time dir="ltr">{row.startTime}</time></th>;
   if (row.kind === "closed") {
     return <tr className={styles.free}>{time}<td colSpan={4}>סגור עד <bdi>{row.endTime}</bdi></td></tr>;
@@ -80,6 +90,43 @@ function CalendarRow({ row, showStaff }: { row: Row; showStaff: boolean }) {
         ))}
       </details>
     </td></tr>;
+  }
+  const payment = row.payment;
+  if (payment) {
+    const paid = Boolean(payment.paidOn);
+    const done = row.status === "completed";
+    const canFinish = payment.date <= today;
+    return <tr className={styles.booked}>
+      {time}
+      <td colSpan={4}>
+        <div className={styles.appointment}>
+          <div>
+            <div className={styles.bookingInfo}>
+              <details>
+                <summary><bdi>{row.customer}</bdi><span className="sr-only"> בשעה {row.startTime}, {row.service}</span></summary>
+                <small>{bookingStatusLabels[row.status]} · עד <bdi>{row.endTime}</bdi></small>
+                <small><bdi dir="ltr">{row.phone}</bdi></small>
+                {row.notes && <small>{row.notes}</small>}
+              </details>
+              <strong>{payment.amount === null ? "מחיר חסר" : <bdi>{money.format(payment.amount / 100)}</bdi>}</strong>
+            </div>
+            {showStaff && row.staffName && <small>{row.staffName}</small>}
+            <small>{row.service} · {row.minutes} דק׳</small>
+            <small>{done ? "בוצע" : bookingStatusLabels[row.status]} · {paid ? "שולם" : "ללא תשלום רשום"}</small>
+          </div>
+          <div className={styles.actions} role="group" aria-label={"פעולות לתור של " + row.customer + " בשעה " + row.startTime}>
+            {canFinish && (!done || !paid) && <button className={styles.finish} type="button" disabled={busy}
+              onClick={() => act(payment, !paid && payment.quote === null ? "complete" : "completePaid")}>
+              {paid ? "סיום תור ששולם" : "בוצע ושולם"}
+            </button>}
+            {canFinish && !done && !paid && <button type="button" disabled={busy} onClick={() => act(payment, "completeOnly")}>בוצע ללא תשלום</button>}
+            {(paid || done) && <button type="button" disabled={busy} onClick={() => act(payment, "edit")}>{paid ? "תיקון תשלום" : "רישום תשלום"}</button>}
+            {paid && <button type="button" disabled={busy} onClick={() => act(payment, "void")}>ביטול סימון שגוי</button>}
+            <button type="button" disabled={busy} onClick={() => act(payment, "cancel")}>ביטול תור</button>
+          </div>
+        </div>
+      </td>
+    </tr>;
   }
   return (
     <tr className={styles.booked}>
@@ -101,13 +148,46 @@ function CalendarRow({ row, showStaff }: { row: Row; showStaff: boolean }) {
   );
 }
 
-export function CalendarTab({ business }: { business: Business }) {
+export function CalendarTab({ business, changed }: { business: Business; changed: () => Promise<void> }) {
   const [date, setDate] = useState("");
   const [staff, setStaff] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const { day, error, reload } = useCalendar(business.id, date);
   const selected = date || day?.date || todayKey();
   const worker = day?.workers.find(w => w.id === staff);
+  const [dialog, setDialog] = useState<{ row: IncomeRow; mode: EditMode }>();
+  const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState("");
+  const lock = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const net = day?.cash?.filter(item => !worker || worker.id === item.workerId)
+    .reduce((sum, item) => sum + item.received - item.refunded, 0);
+  function finish(text?: string) {
+    setDialog(undefined);
+    reload();
+    if (text) {
+      setMessage(text);
+      void changed().catch(() => setFailure("השינוי נשמר. רעננו כדי לעדכן את טבלת ההזמנות"));
+    }
+  }
+  const act: Act = async (row, mode) => {
+    if (lock.current) return;
+    setMessage("");
+    setFailure("");
+    if (mode !== "completeOnly" && mode !== "completePaid") return setDialog({ row, mode });
+    lock.current = true;
+    setBusy(true);
+    try {
+      await savePayment(row, { action: mode });
+      finish(mode === "completeOnly" ? "התור הושלם ללא תשלום" : row.paidOn ? "התור הושלם. התשלום כבר נרשם" : "התור הושלם והתשלום נרשם");
+    } catch (e) {
+      setFailure(e instanceof Error ? e.message : "השמירה נכשלה");
+      reload();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  };
   const rows = day?.rows.filter(r => !worker || r.kind === "closed" || r.staffId === worker.id) ?? [];
   const appointments = rows.filter(r => r.kind === "booked");
   const free = rows.filter(r => r.kind === "free").length;
@@ -120,6 +200,8 @@ export function CalendarTab({ business }: { business: Business }) {
   else if (day && selected > shift(day.today, 90)) note = "ניתן להזמין תורים עד 90 יום מראש.";
 
   return (
+    <>
+    {dialog && <PaymentDialog row={dialog.row} mode={dialog.mode} today={day?.today ?? todayKey()} close={finish} />}
     <section aria-labelledby="diary-heading" className={styles.diary}>
       <header>
         <span className={styles.icon}><BusinessIcon value={business.businessIcon} /></span>
@@ -172,6 +254,9 @@ export function CalendarTab({ business }: { business: Business }) {
             <span>שעות פנויות<b>{free}</b></span>
             <span>שווי התורים<b>{total}</b></span>
           </output>
+          {net !== undefined && <div className={styles.net} aria-live="polite">נטו ביום הנבחר · <bdi>{money.format(net / 100)}</bdi></div>}
+          {message && <p role="status">{message}</p>}
+          {failure && <p role="alert">{failure}</p>}
           <div className={styles.filters} role="group" aria-label="סינון היומן">
             {(Object.keys(filters) as Filter[]).map(key => (
               <button type="button" key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{filters[key]}</button>
@@ -181,12 +266,14 @@ export function CalendarTab({ business }: { business: Business }) {
           <div className={styles.tableArea} tabIndex={0} role="region" aria-label="שעות ופרטי תורים, ניתן לגלול לצדדים">
             <table aria-label="יומן התורים" aria-describedby="calendar-help">
               <thead><tr>
-                <th scope="col">שעה</th><th scope="col">לקוח</th>
+                <th scope="col">שעה</th>
+                {day.cash ? <th colSpan={4} scope="col">פרטי התור ופעולות</th> : <>
+                <th scope="col">לקוח</th>
                 <th className={styles.wide} scope="col">שירות</th><th className={styles.wide} scope="col">משך</th>
-                <th scope="col">מחיר</th>
+                <th scope="col">מחיר</th></>}
               </tr></thead>
               <tbody>
-                {visible.map(row => <CalendarRow key={row.kind === "free" ? "free:" + row.staffId + ":" + row.startTime : row.id} row={row} showStaff={!worker} />)}
+                {visible.map(row => <CalendarRow key={row.kind === "free" ? "free:" + row.staffId + ":" + row.startTime : row.id} row={row} showStaff={!worker} today={day.today} act={act} busy={busy} />)}
                 {!visible.length && <tr><td colSpan={5}>{filter === "booked" ? "אין תורים ביום זה" : filter === "free" ? "אין שעות פנויות ביום זה" : "אין תורים או שעות פנויות להצגה"}</td></tr>}
               </tbody>
             </table>
@@ -195,5 +282,6 @@ export function CalendarTab({ business }: { business: Business }) {
         </>}
       </div>
     </section>
+    </>
   );
 }

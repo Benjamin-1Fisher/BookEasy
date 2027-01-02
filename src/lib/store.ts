@@ -1,6 +1,7 @@
 import { providers, publicServices, serviceFor } from "./staff";
 import { clientStore } from "./client-store";
 import { todayKey } from "./format";
+import { requireCancellationChoice } from "./income";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { seedStore } from "@/lib/seed-data";
@@ -343,6 +344,7 @@ export async function updateBookingStatus(id: string, status: BookingStatus) {
     }
     booking.status = status;
     booking.updatedAt = new Date().toISOString();
+    requireCancellationChoice(store, booking);
     return booking;
   });
 }

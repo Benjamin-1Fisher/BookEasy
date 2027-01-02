@@ -1,3 +1,4 @@
+import { incomeReport } from "./income";
 import { todayKey } from "./format";
 import { providers, serviceFor } from "./staff";
 import { createSlots, minutesFromTime, readStore } from "./store";
@@ -20,9 +21,17 @@ export async function getCalendarDay(businessId: string, date: string) {
   const exceptions = store.availabilityExceptions.filter(e => e.businessId === businessId && e.date === date);
   const dayStore = { ...store, bookings, availabilityExceptions: exceptions };
   const services = store.services.filter(s => s.businessId === businessId);
+  const report = process.env.CLIENT_CONFIG && businessId === "client" ? incomeReport(store, businessId, date) : null;
+  const payments = new Map(report?.rows.filter(row => !row.archived).map(row => [row.id, row]));
+  const cash = report?.rows.map(row => ({
+    workerId: row.workerId,
+    received: row.paidOn === date ? row.amount ?? 0 : 0,
+    refunded: row.refundedOn === date ? row.amount ?? 0 : 0,
+  })).filter(item => item.received || item.refunded);
   const appointments = bookings.map(b => ({
     kind: "booked" as const,
     id: b.id,
+    payment: payments.get(b.id),
     startTime: b.startTime,
     endTime: b.endTime,
     minutes: minutesFromTime(b.endTime) - minutesFromTime(b.startTime),
@@ -69,7 +78,7 @@ export async function getCalendarDay(businessId: string, date: string) {
     kind: "closed" as const, id: e.id, startTime: e.startTime, endTime: e.endTime,
   }] : []);
   return {
-    date, today, workers,
+    date, today, workers, cash,
     closed: closed || (workers.length ? workers.every(w => w.closed) : !hours.some(r => r.dayOfWeek === weekday && r.isActive)),
     rows: [...appointments, ...breaks, ...openings.values()].sort((a, b) => a.startTime.localeCompare(b.startTime)),
   };
